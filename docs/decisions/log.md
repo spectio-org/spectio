@@ -2415,3 +2415,10 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Why.** Thomas, 2026-12-29: "a green must also show every task in a stage, the parameters really used, the exact commit, the graph, the results, the provenance", and a gap must not come back unseen.
 - **Left.** Nextflow sends no configuration, so no Nextflow run is complete; a DAG too large for one event is dropped.
 - **Where.** ui-spec §4.4 and §5.1.1, api §5 and §7.
+
+## 2026-12-29: the parameters a Nextflow run really used (RQ-4)
+
+- **What.** nf-spectio sends the run's `params` at `onFlowBegin` as its own event, `nextflow.params`, masked as the Snakemake logger masks, recorded as `params_resolved`. Past the reader's caps the largest values are replaced, by name, instead of dropping them all.
+- **Why.** After RQ-3 no Nextflow green was complete: only the values set at launch were recorded. Its own event, so that a dropped one loses neither the stage freeze nor the graph. All-or-nothing would lose every parameter of an nf-core run whose `genomes` map is large.
+- **Left.** Defaults set only in an included module's file; the DAG of nf-core/raredisease and nf-core/viralmetagenome, too large for one event.
+- **Where.** api §7 and §14.1, ui-spec §4.4.

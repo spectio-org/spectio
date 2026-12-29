@@ -51,15 +51,33 @@ def test_an_omitted_config_says_why(
     assert said in found["params_reason"]
 
 
-def test_a_nextflow_run_says_only_launch_values_are_recorded(
+def test_a_nextflow_run_s_params_are_served_launch_keys_marked(
     settings: Settings, writer: Writer
 ) -> None:
-    add_run(writer, settings, RUN, "r", "succeeded")
+    launch = add_run(writer, settings, RUN, "r", "running")
+    client = client_for(settings, writer)
+    assert "or Nextflow stopped" in detail(client)["params_reason"]
+    values = {"reads": 4, "genome": "hg38", "hub_token": "planted"}
+
+    push(writer, settings, launch, event(1, "nextflow.params", values=values))
+
+    found = detail(client)
+    assert found["params_resolved"] == {
+        "source": "engine",
+        "values": {"reads": 4, "genome": "hg38", "hub_token": "***"},
+        "origins": {"reads": "launch"},
+    }
+    assert found["params"] == {"reads": 4}  # what Relaunch sends again
+
+
+def test_nextflow_params_left_out_say_why(settings: Settings, writer: Writer) -> None:
+    launch = add_run(writer, settings, RUN, "r", "running")
+    push(writer, settings, launch, event(1, "nextflow.params", omitted="unreadable"))
 
     found = detail(client_for(settings, writer))
 
     assert found["params_resolved"] is None
-    assert "values set at launch" in found["params_reason"]
+    assert found["params_reason"] == "Nextflow's configuration could not be read."
 
 
 # --- From the files --------------------------------------------------------------------------

@@ -4,6 +4,8 @@ import type { RunDetail } from "../api";
 
 /** What the server puts in place of a secret value. */
 export const MASKED = "***";
+/** What nf-spectio puts in place of a value too large to record. */
+export const TOO_LARGE = "(not recorded: too large)";
 
 export const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 

@@ -117,6 +117,19 @@ test("Copy as params.json and as -params-file YAML", async () => {
   expect(JSON.parse(await navigator.clipboard.readText())).toEqual(PARAMS);
 });
 
+test("a copy leaves out a value that was too large to record", async () => {
+  const user = userEvent.setup();
+  const used = { source: "engine" as const, values: { outdir: "results", genomes: "(not recorded: too large)" }, origins: {} };
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: used } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} defaults={{}} />
+    </MantineProvider>,
+  );
+  await user.click(screen.getByRole("button", { name: "Copy as params.json" }));
+  expect(JSON.parse(await navigator.clipboard.readText())).toEqual({ outdir: "results" });
+});
+
 test("a Snakemake run copies as config.json and --configfile YAML", () => {
   show(PARAMS, true, "snakemake");
   expect(screen.getByRole("button", { name: "Copy as --configfile YAML" })).toBeInTheDocument();

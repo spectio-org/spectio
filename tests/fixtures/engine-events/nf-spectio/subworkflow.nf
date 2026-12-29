@@ -6,7 +6,9 @@
 //   nextflow-26.10.4_plugin_dag.spool.jsonl              engine-bridges/nf-spectio/tests/run_local.sh
 //                                                        (the synthetic pipeline, happy run)
 //   nextflow-26.10.4_plugin_dag_subworkflow.spool.jsonl  this file, run with -plugins nf-spectio@0.0.1
-// Both with SPECTIO_RUN_ID=run_01K8T2F1XTVRES000000000000 and launch 1, as the T2 fixtures.
+//   nextflow-26.10.5_plugin_params_subworkflow.spool.jsonl  this file, Nextflow 26.10.5,
+//                                                        --input samples.csv --outdir results
+// All with SPECTIO_RUN_ID=run_01K8T2F1XTVRES000000000000 and launch 1, as the T2 fixtures.
 process A {
     output: val 1
     script: "echo a"

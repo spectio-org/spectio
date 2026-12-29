@@ -111,23 +111,24 @@ def test_a_green_of_each_shape_shows_everything(
 def test_a_nextflow_green_says_what_it_lacks(
     settings: Settings, writer: Writer, tmp_path: Path
 ) -> None:
-    """A subworkflow pipeline, its `nf-spectio` spool replayed. Nextflow sends no configuration,
-    and three processes make no stages: both are missing, and said."""
+    """A subworkflow pipeline, its `nf-spectio` spool replayed: the parameters are there; three
+    processes make no stages, which is missing, and said."""
     repo = tmp_path / "repos" / "quality" / "subworkflow"
     repo.mkdir(parents=True)
     shutil.copy(FIXTURES / "nf-spectio" / "subworkflow.nf", repo / "main.nf")
     client = client_for(settings, writer)
     run_id = _launch(client, repo, "nextflow", {"input": "samples.csv", "outdir": "results"})
-    fixture = "nf-spectio/nextflow-26.10.4_plugin_dag_subworkflow.spool.jsonl"
+    fixture = "nf-spectio/nextflow-26.10.5_plugin_params_subworkflow.spool.jsonl"
     _replay(settings, writer, run_id, fixture, repo, tmp_path)
 
     run = client.get(f"{RUNS}/{run_id}").json()
     assert run["state"] == "succeeded", run["failures"]
-    assert [g["item"] for g in run["not_recorded"]] == ["parameters", "stages"]
+    assert [g["item"] for g in run["not_recorded"]] == ["stages"]
+    assert run["params_resolved"]["values"] == {"input": "samples.csv", "outdir": "results"}
     assert len(run["workflow"]["commit"]) == 40
     assert len(client.get(f"{RUNS}/{run_id}/graph").json()["edges"]) == 3
     assert settings.db_dir is not None
     names = {"nextflow": ["quality/subworkflow"]}
     one = coverage(settings.db_dir / "spectio.db", names, api=True)
     holes = one["nextflow"]["holes"]["quality/subworkflow"]
-    assert list(holes) == ["meaningful grouping", "parameters used"]
+    assert list(holes) == ["meaningful grouping"]

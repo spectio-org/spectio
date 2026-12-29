@@ -513,6 +513,116 @@ def test_process_dag_bounds_and_errors(nextflow: str, tmp_path: Path) -> None:
     assert out["throws"] is None
 
 
+PARAMS_SCRIPT = """
+import groovy.json.JsonOutput
+def pd = { p -> spectio.SpectioObserver.paramsData { p } }
+def out = [:]
+def secrets = [password: 'a',
+    db: [apiKey: 'b', API_KEY: 'c', apikey: 'd', 'private-key': [pem: 'e']],
+    list: [[awsSecretAccessKey: 'f'], [credentials: ['g']], [passwd: 1]], HF_TOKEN: 'h',
+    url: 'postgresql://lab:pw@db.test:5432/x', tokenizer: 'bert',
+    max_tokens: 5, access: 'https://host.test/a:b@c']
+out.secrets = pd(secrets)
+def lazy = { throw new IllegalStateException('called') }
+out.plain = pd([c: lazy, g: "x ${-> lazy()}", s: "y ${1}", p: java.nio.file.Paths.get('/a/b'),
+    nan: Double.NaN, huge: 1e400G, nul: 'a' + (0 as char) + 'b', a: [1, 2] as int[]])
+out.oversized = pd([small: 'x', big: 'y' * 60000, many: (1..5000).toList()])
+out.hopeless = pd((1..5000).collectEntries { ['k' + it, 'v'] })
+def self = [:]; self.a = self; self.b = self; self.c = self
+out.self = pd(self)
+out.unreadable = spectio.SpectioObserver.paramsData { throw new IllegalStateException('no') }
+println JsonOutput.toJson(out)
+"""
+
+
+def test_params_are_plain_masked_and_bounded(nextflow: str, tmp_path: Path) -> None:
+    """The cases of the Snakemake logger's `_masked` (SECRETS and MASKED), plain values with no
+    closure called, and the reader's caps: the largest values are left out, by name."""
+    done = run_writer(nextflow, tmp_path, tmp_path / "unused", script=PARAMS_SCRIPT)
+    out = json.loads(done.stdout.strip().splitlines()[-1])
+    assert out["secrets"]["values"] == {
+        "password": "***",
+        "db": {"apiKey": "***", "API_KEY": "***", "apikey": "***", "private-key": "***"},
+        "list": [{"awsSecretAccessKey": "***"}, {"credentials": "***"}, {"passwd": "***"}],
+        "HF_TOKEN": "***",
+        "url": "postgresql://***@db.test:5432/x",
+        "tokenizer": "bert",
+        "max_tokens": 5,
+        "access": "https://host.test/a:b@c",
+    }
+    assert out["plain"]["values"] == {
+        "c": "(closure)",
+        "g": "(closure)",
+        "s": "y 1",
+        "p": "/a/b",
+        "nan": "NaN",
+        "huge": "1E+400",
+        "nul": "a b",
+        "a": [1, 2],
+    }
+    left = "(not recorded: too large)"
+    assert out["oversized"]["values"] == {"small": "x", "big": left, "many": left}
+    assert out["hopeless"] == out["self"] == {"omitted": "too_large"}
+    assert out["unreadable"] == {"omitted": "unreadable"}
+
+
+PARAMS_PIPELINE = """
+params.script_default = 'from-script'
+params.cli = 'script'
+process A {
+    output:
+    stdout
+    script:
+    "echo a"
+}
+workflow {
+    params.in_workflow = 'set-in-workflow'
+    A()
+}
+"""
+
+
+def test_params_event_of_a_run(nextflow: str, tmp_path: Path) -> None:
+    """Config and script values, a params file and the command line, in one `nextflow.params`
+    event of its own; a secret never reaches the spool."""
+    (tmp_path / "main.nf").write_text(PARAMS_PIPELINE)
+    (tmp_path / "nextflow.config").write_text(
+        "params { cfg = 'from-config'; cli = 'config'; nested { a = 1; b = 2 }\n"
+        "         db_password = 'planted-config' }\n"
+    )
+    (tmp_path / "p.yaml").write_text("nested:\n  a: 7\nfile_token: planted-file\n")
+    build(nextflow, str(tmp_path / "plugins"))
+    env = {
+        **os.environ,
+        "NXF_PLUGINS_DIR": str(tmp_path / "plugins"),
+        "SPECTIO_RUN_ID": RUN_ID,
+        "SPECTIO_LAUNCH_N": "1",
+        "SPECTIO_SPOOL_DIR": str(tmp_path / ".spectio" / "events"),
+    }
+    cmd = [nextflow, "-q", "run", "main.nf", "-plugins", "nf-spectio@0.0.1"]
+    cmd += ["-params-file", "p.yaml", "--cli", "from-cli", "--apiKey", "planted-cli"]
+    done = subprocess.run(cmd, cwd=tmp_path, env=env, capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+    lines = spool_lines(tmp_path)
+    events = [SpoolEvent.model_validate_json(line) for line in lines]
+    [sent] = [e for e in events if e.type == "nextflow.params"]
+    assert parse_data(sent).model_dump(include={"values", "omitted"}) == {
+        "values": {
+            "cfg": "from-config",
+            "cli": "from-cli",
+            "nested": {"a": 7, "b": 2},
+            "db_password": "***",
+            "file_token": "***",
+            "apiKey": "***",
+            "script_default": "from-script",
+            "in_workflow": "set-in-workflow",
+        },
+        "omitted": None,
+    }
+    assert not any("planted" in line for line in lines)
+
+
 FULL_DISK_SCRIPT = """
 def w = new spectio.SpoolWriter(java.nio.file.Paths.get(args[0]), args[1], 1L, 1048576L)
 2000.times { w.write('nextflow.onFlowBegin', 1793172224454L, [runName: 'r' * 100]) }

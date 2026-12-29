@@ -23,6 +23,7 @@ import groovy.json.JsonOutput
 import java.nio.ByteBuffer
 import java.nio.channels.SeekableByteChannel
 import java.nio.charset.StandardCharsets
+import java.nio.file.FileSystems
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -422,6 +423,9 @@ class SpoolWriter {
     }
 }
 
+/** Past MAX_PARAMS_SEEN. */
+class TooManyValues extends RuntimeException {}
+
 /** Builds each hook's allow-listed data (api §14.1) and enqueues it. */
 class SpectioObserver implements TraceObserverV2 {
     static final int MAX_MESSAGE_CHARS = 4096
@@ -588,6 +592,115 @@ class SpectioObserver implements TraceObserverV2 {
             final dag = processDag(session?.dag)
             dag == null ? [:] : [dag: dag]
         }
+        // Its own event: a dropped one loses neither the stage freeze nor the graph. `params` is
+        // whole here: config, params file and command line are in it from Session.init
+        // (Session.groovy:447-448), and the script's own values once ScriptRunner.run has run the
+        // script, which it does before it fires the network (ScriptRunner.groovy:246-250,
+        // Session.groovy:528-530, v25.04.0; 229-231 and 549-551, v26.04.6). Not in it: a default
+        // that only an included module's file sets (IncludeDef gives each module a copy).
+        emit('params') { paramsData { session.params } }
+    }
+
+    static final int MAX_PARAMS_BYTES = 49152  // = the Snakemake logger's MAX_CONFIG_BYTES
+    static final int MAX_PARAMS_VALUES = 4000  // under the reader's 4096, as for the DAG
+    static final int MAX_PARAMS_SEEN = 100000  // values walked: a map that holds itself ends here
+    static final int MAX_PARAMS_DEPTH = 16
+    static final String TOO_LARGE = '(not recorded: too large)'
+    static final java.util.regex.Pattern KEY_WORD = ~/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+/
+    static final Set<String> SECRET_WORDS = ['password', 'passwd', 'secret', 'token', 'apikey',
+                                             'credential', 'credentials'] as Set
+    static final Set<String> SECRET_PAIRS = ['api key', 'access key', 'private key'] as Set
+    static final java.util.regex.Pattern URL_LOGIN = ~/(?<=:\/\/)[^\/\s?#:@]*:[^\/\s?#]*@/
+
+    /** `nextflow.params`: `params` as plain JSON, secrets masked. The largest top-level values
+     *  (nf-core's `genomes`) become TOO_LARGE until it fits the reader's caps; `omitted` when
+     *  that is not enough, or when `params` cannot be read. Never throws. */
+    static Map paramsData(Closure params) {
+        try {
+            final values = masked(plain(params.call() as Map, 1, new int[1])) as Map
+            final Map<String, List<Integer>> sizes = values.collectEntries { k, v ->
+                [k, [jsonBytes(k) + jsonBytes(v) + 2, count(v)]]
+            }
+            int bytes = 2 + (sizes.values().sum(0) { it[0] } as int)
+            int nodes = 1 + (sizes.values().sum(0) { it[1] } as int)
+            for (String k : sizes.keySet().sort(false) { -sizes[it][0] }) {
+                if (bytes <= MAX_PARAMS_BYTES && nodes <= MAX_PARAMS_VALUES)
+                    break
+                bytes += jsonBytes(k) + jsonBytes(TOO_LARGE) + 2 - sizes[k][0]
+                nodes += 1 - sizes[k][1]
+                values[k] = TOO_LARGE
+            }
+            return bytes <= MAX_PARAMS_BYTES && nodes <= MAX_PARAMS_VALUES ? [values: values] : [omitted: 'too_large']
+        } catch (TooManyValues ignored) {
+            return [omitted: 'too_large']
+        } catch (Throwable e) {
+            return [omitted: 'unreadable']
+        }
+    }
+
+    /** JSON values only; anything else as its text. No closure is ever called. */
+    static Object plain(Object v, int depth, int[] seen) {
+        if (++seen[0] > MAX_PARAMS_SEEN)
+            throw new TooManyValues()
+        if (v == null || v instanceof Boolean || v instanceof Integer || v instanceof Long)
+            return v
+        if (v instanceof BigInteger)
+            return ((BigInteger) v).bitLength() < 64 ? v : text(v)
+        if (v instanceof Number)  // NaN, Infinity and 1e400 as words: the reader refuses them
+            return Double.isFinite(((Number) v).doubleValue()) ? v : text(v)
+        if (v instanceof Closure || v instanceof GString && ((GString) v).values.any { it instanceof Closure })
+            return '(closure)'
+        if (v instanceof Path)
+            return text(((Path) v).fileSystem == FileSystems.default ? v : ((Path) v).toUri())
+        if (v.getClass().isArray())
+            v = v as List
+        if (!(v instanceof Map || v instanceof Iterable))
+            return text(v)
+        if (depth >= MAX_PARAMS_DEPTH)
+            return '(nested too deep)'
+        if (v instanceof Map) {
+            final out = new LinkedHashMap<String, Object>()
+            for (Map.Entry e : ((Map) v).entrySet())
+                out.put(text(e.key), plain(e.value, depth + 1, seen))
+            return out
+        }
+        final list = []
+        for (Object item : v)
+            list.add(plain(item, depth + 1, seen))
+        return list
+    }
+
+    private static String text(Object v) { String.valueOf(v).replace('\u0000' as char, ' ' as char) }
+
+    private static int jsonBytes(Object v) { JsonOutput.toJson(v).getBytes(StandardCharsets.UTF_8).length }
+
+    private static int count(Object v) {
+        if (v instanceof Map)
+            return 1 + (((Map) v).values().sum(0) { count(it) } as int)
+        if (v instanceof List)
+            return 1 + (((List) v).sum(0) { count(it) } as int)
+        return 1
+    }
+
+    /** A key is secret by its whole words, split at `_`, `-` and camelCase, as the Snakemake
+     *  logger's `_secret`: `tokenizer` and `max_tokens` are not. */
+    static boolean secret(String key) {
+        final words = []
+        final m = KEY_WORD.matcher(key)
+        while (m.find())
+            words << m.group().toLowerCase(Locale.ROOT)
+        return words.any { it in SECRET_WORDS } ||
+            (1..<words.size()).any { words[it - 1] + ' ' + words[it] in SECRET_PAIRS }
+    }
+
+    /** `***` for each secret key's value, at any depth, and for the login of a URL. The server
+     *  masks again (`resolved.py`). */
+    static Object masked(Object v) {
+        if (v instanceof Map)
+            return ((Map) v).collectEntries { k, item -> [k, secret(k as String) ? '***' : masked(item)] }
+        if (v instanceof List)
+            return ((List) v).collect { masked(it) }
+        return v instanceof String ? URL_LOGIN.matcher((String) v).replaceAll('***@') : v
     }
 
     /** The run's DAG at process level (#160, spikes/metroflow/graph-contract.md): the processes in
