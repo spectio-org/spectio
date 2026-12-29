@@ -7,6 +7,7 @@ sent, which Relaunch uses) is never touched. All of it is text of the pipeline o
 size caps, confined reads, a safe YAML loader, and the visibility of the launch parameters.
 """
 
+import itertools
 import json
 import logging
 import os
@@ -35,6 +36,30 @@ MAX_FILE_BYTES = 262144  # one config file
 _DIRECTIVE = re.compile(r"^(\s*)configfile\s*:\s*(.*)$")
 _LITERAL = re.compile(r"""^\s*["']([^"'{}]+)["']\s*(?:#.*)?$""")
 _ANY_INCLUDE = re.compile(r"^\s*include\s*:")
+
+
+# A key is secret by its whole words, split at `_`, `-` and camelCase: `tokenizer` and
+# `max_tokens` are not.
+_KEY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
+_SECRET_WORDS = {"password", "passwd", "secret", "token", "apikey", "credential", "credentials"}
+_SECRET_PAIRS = {("api", "key"), ("access", "key"), ("private", "key")}
+_URL_LOGIN = re.compile(r"(?<=://)[^/\s?#:@]*:[^/\s?#]*@")  # `user:password@` of a URL
+
+
+def _secret(key: str) -> bool:
+    words = [w.lower() for w in _KEY_WORD.findall(key)]
+    pairs = itertools.pairwise(words)
+    return any(w in _SECRET_WORDS for w in words) or any(p in _SECRET_PAIRS for p in pairs)
+
+
+def masked(value: Any) -> Any:
+    """`value` (JSON) with `***` for each secret key's value, at any depth, and for the login of
+    a URL. The logger plugin masks first, the same way."""
+    if isinstance(value, dict):
+        return {k: "***" if _secret(k) else masked(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [masked(v) for v in value]
+    return _URL_LOGIN.sub("***@", value) if isinstance(value, str) else value
 
 
 class NotKnown(ValueError):
@@ -174,7 +199,7 @@ def merge(
         elif not given:
             raise NotKnown(f"{name} is not there")
     _update(config, over)
-    values = json.loads(json.dumps(config, default=str), parse_constant=str)
+    values = masked(json.loads(json.dumps(config, default=str), parse_constant=str))
     content = {"source": "files", "values": values, "origins": origins}
     if len(json.dumps(content, ensure_ascii=False).encode()) > MAX_BYTES:
         return {"source": "files", "omitted": "too_large"}

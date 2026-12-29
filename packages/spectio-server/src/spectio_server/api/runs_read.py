@@ -403,6 +403,7 @@ def _resolved(conn: Connection, run_id: str, row: Any) -> dict[str, Any]:
     found = resolved.latest(conn, run_id)
     if found is not None and "omitted" not in found:
         shown = {k: found.get(k, {}) for k in ("values", "origins")}
+        shown["values"] = resolved.masked(shown["values"])  # a second line after the writer's
         return {"params_resolved": {"source": found["source"], **shown}, "params_reason": None}
     if found is not None:
         why = (

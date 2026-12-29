@@ -8,6 +8,7 @@ import { Toolbar, ToolbarSearch } from "../shell/Toolbar";
 import { IconChip, Tag } from "../shell/ui";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { plural } from "./stateWord";
+import { MASKED, isMap, leaves, paramCount, usedValues, valueAt } from "./usedParams";
 import "./params.css";
 
 // The run's Parameters tab (ui-spec §12.6, §12.7; UI-10; board Proposal-Params-I): the schema's
@@ -18,7 +19,7 @@ import "./params.css";
 // The values are those the run used (`params_resolved`), the ones changed at launch first; when
 // none was recorded, those set at launch, and the reason.
 
-export type ParamKind = "boolean" | "number" | "enum" | "path" | "text" | "json" | "unset";
+export type ParamKind = "boolean" | "number" | "enum" | "path" | "text" | "json" | "unset" | "masked";
 
 /** One parameter: its dotted key, the value the run used, and, when the schema knows the field,
  * its default and whether the launch changed it. */
@@ -47,14 +48,12 @@ export const NOT_IN_SCHEMA = "Not in the schema";
 const PATH_FORMATS = new Set(["file-path", "directory-path", "path", "file-path-pattern"]);
 const PATH_LIKE = /^(\/|~\/|\.\.?\/|[a-z][a-z0-9+.-]*:\/\/)/i;
 
-const valueAt = (params: Record<string, unknown>, path: string[]): unknown =>
-  path.reduce<unknown>((at, part) => (at !== null && typeof at === "object" && !Array.isArray(at) && Object.hasOwn(at, part) ? (at as Record<string, unknown>)[part] : undefined), params);
-
 export const valueText = (value: unknown): string => (value === undefined || value === null ? "not set" : typeof value === "string" ? value : JSON.stringify(value));
 
 /** How a value shows: by its JavaScript type first, then the field's type and format. */
 export function paramKind(value: unknown, field?: Pick<Field, "type" | "format">): ParamKind {
   if (value === undefined || value === null || value === "") return "unset";
+  if (value === MASKED) return "masked";
   if (typeof value === "boolean") return "boolean";
   if (typeof value === "number") return "number";
   if (field?.type === "enum" && typeof value !== "object") return "enum";
@@ -62,50 +61,37 @@ export function paramKind(value: unknown, field?: Pick<Field, "type" | "format">
   return "json";
 }
 
-const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-
-/** The values of `value` under `path` that no field of `fields` holds, by dotted key. */
-function unheld(value: unknown, path: string[], fields: Set<string>): [string, unknown][] {
-  const key = path.join(".");
-  if (fields.has(key)) return [];
-  const prefix = `${key}.`;
-  if (![...fields].some((f) => f.startsWith(prefix)) || !isMap(value)) return [[key, value]];
-  return Object.entries(value).flatMap(([k, v]) => unheld(v, [...path, k], fields));
-}
 
 /** The run's parameters in the schema's groups (Launch's sections), changed values first in each.
  * A value no field holds goes to "Not in the schema"; without a schema, one group of every value.
- * `params` are those set at launch; `used`, when recorded, the whole configuration the run used. */
+ * `params` are those set at launch; `used`, when recorded, the whole configuration the run used,
+ * and then only its values are shown, "changed" being what the launch set. */
 export function paramGroups(params: RunDetail["params"], sections: Section[], defaults?: Inspected["defaults"], used?: RunDetail["params_resolved"]): ParamGroup[] {
-  const values: Record<string, unknown> = used?.values ?? params;
-  const fromFile = (key: string) => (used?.origins[key.split(".")[0]] === "config_file" ? { fromFile: true } : {});
+  const fromFile = (key: string) => (used?.origins[key] === "config_file" ? { fromFile: true } : {});
   const first = (rows: ParamRow[]) => [...rows.filter((r) => r.changed), ...rows.filter((r) => !r.changed)];
   // without a field, nothing is a default: "changed" is only what was set at launch among the used
-  const loose = (key: string, value: unknown): ParamRow => ({ key, value, kind: paramKind(value), changed: !!used && valueAt(params, key.split(".")) !== undefined, ...fromFile(key) });
-  const all = first(Object.entries(values).map(([key, value]) => loose(key, value)));
-  if (!sections.length) return all.length ? [{ id: "set", title: "Parameters", icon: "sliders", rows: all, outside: true }] : [];
-  const fields = new Set(sections.flatMap((s) => s.fields.map((f) => f.path.join("."))));
+  const loose = (path: string[], value: unknown): ParamRow => ({ key: path.join("."), value, kind: paramKind(value), changed: !!used && valueAt(params, path) !== undefined, ...fromFile(path[0]) });
+  const all: [string[], unknown][] = used ? leaves(used.values) : Object.entries(params).map(([key, value]) => [[key], value]);
+  if (!sections.length) return all.length ? [{ id: "set", title: "Parameters", icon: "sliders", rows: first(all.map(([path, v]) => loose(path, v))), outside: true }] : [];
+  const fields = sections.flatMap((s) => s.fields.map((f) => f.path.join(".")));
   const held = new Set(sections.flatMap((s) => s.fields.map((f) => f.path[0])));
+  const covered = (path: string[]) => (used ? fields.some((f) => path.join(".") === f || path.join(".").startsWith(`${f}.`)) : held.has(path[0]));
   const groups: ParamGroup[] = sections.map((section, i) => {
-    const rows = section.fields.map((field): ParamRow => {
+    const rows = section.fields.flatMap((field): ParamRow[] => {
       const set = valueAt(params, field.path);
-      const value = used ? (valueAt(values, field.path) ?? set) : set;
+      const value = used ? valueAt(used.values, field.path) : set;
+      if (used && value === undefined) return [];
       const fallback = effectiveDefault(field, defaults);
-      const changed = set !== undefined && !same(set, fallback?.value);
+      const changed = set !== undefined && (!!used || !same(set, fallback?.value));
       const shown = value === undefined ? fallback?.value : value;
-      return { key: field.key, value: shown, kind: paramKind(shown, field), changed, ...(fallback ? { default: fallback.value } : {}), ...(value === undefined ? {} : fromFile(field.key)) };
+      return [{ key: field.key, value: shown, kind: paramKind(shown, field), changed, ...(fallback ? { default: fallback.value } : {}), ...(value === undefined ? {} : fromFile(field.path[0])) }];
     });
     return { id: `g${i}`, title: section.title, icon: groupIcon(section.icon), rows: first(rows) };
   });
-  const outside = first(
-    Object.entries(values).flatMap(([key, value]) => {
-      if (!held.has(key)) return [loose(key, value)];
-      return used ? unheld(value, [key], fields).map(([k, v]) => loose(k, v)) : [];
-    }),
-  );
+  const outside = first(all.filter(([path]) => !covered(path)).map(([path, v]) => loose(path, v)));
   if (outside.length) groups.push({ id: "outside", title: NOT_IN_SCHEMA, icon: "alert", rows: outside, outside: true });
-  return groups;
+  return groups.filter((g) => g.rows.length > 0);
 }
 
 // --- Copies ---------------------------------------------------------------------------------
@@ -148,6 +134,8 @@ function Value({ row }: { row: ParamRow }) {
       return <Tag tone="brand" className="sp-mono">{String(row.value)}</Tag>;
     case "unset":
       return <span className="sp-muted">not set</span>;
+    case "masked":
+      return <Tag tone="neutral">*** masked</Tag>;
     default:
       return <span className="sp-mono">{valueText(row.value)}</span>;
   }
@@ -155,7 +143,7 @@ function Value({ row }: { row: ParamRow }) {
 
 /** A changed value's default, struck: "default 5", "default off", "no default". */
 function Default({ row }: { row: ParamRow }) {
-  if (!row.changed) return row.fromFile ? <span className="sp-muted">from a config file</span> : null;
+  if (!row.changed || row.kind === "masked") return row.fromFile ? <span className="sp-muted">from a config file</span> : null;
   if (row.default === undefined || row.default === null || row.default === "") return <span className="sp-muted">no default</span>;
   return (
     <>
@@ -227,7 +215,7 @@ function Group({ group, open, onToggle, schema, used }: { group: ParamGroup; ope
 function Copies({ run }: { run: RunDetail }) {
   const [said, copy] = useCopyStatus();
   const snake = run.workflow.engine === "snakemake";
-  const values = run.params_resolved?.values ?? run.params;
+  const values = usedValues(run);
   const json = snake ? "config.json" : "params.json";
   const yaml = snake ? "--configfile YAML" : "-params-file YAML";
   return (
@@ -284,10 +272,10 @@ export function ParamsView({ run, sections, defaults }: { run: RunDetail; sectio
   const count = shown.reduce((n, g) => n + g.rows.length, 0);
   const meta = needle
     ? `${count} of ${rows.length}`
-    : !schema
-      ? used
-        ? `${plural(rows.length, "value", "values")} used · ${changed} set at launch`
-        : `${rows.length} set at launch`
+    : used
+      ? paramCount(run) // the words of the tab's label and of the Summary
+      : !schema
+        ? `${rows.length} set at launch`
       : [`${changed} changed`, outside ? `${outside} not in the schema` : null, `${others(defaultsCount)}${onlyChanged ? " hidden" : ""}`].filter(Boolean).join(" · ");
   const isOpen = (g: ParamGroup) => opened[g.id] ?? (!!needle || onlyChanged || !schema || g.outside || g.rows.some((r) => r.changed));
 

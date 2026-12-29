@@ -870,3 +870,44 @@ def test_the_resolved_config_is_sent_after_workflow_started(tmp_path: Path) -> N
         "values": {"genome": "hg38", "ref": {"release": 114, "species": "human"}, "threads_max": 4},
         "origins": {"threads_max": "config_file", "ref": "launch"},
     }
+
+
+SECRETS = {
+    "password": "a",
+    "db": {"apiKey": "b", "API_KEY": "c", "apikey": "d", "private-key": {"pem": "e"}},
+    "list": [{"awsSecretAccessKey": "f"}, {"credentials": ["g"]}, {"passwd": 1}],
+    "HF_TOKEN": "h",
+    "url": "postgresql://lab:pw@db.test:5432/x",
+    "tokenizer": "bert",
+    "max_tokens": 5,
+    "access": "https://host.test/a:b@c",
+}
+MASKED = {
+    "password": "***",
+    "db": {"apiKey": "***", "API_KEY": "***", "apikey": "***", "private-key": "***"},
+    "list": [{"awsSecretAccessKey": "***"}, {"credentials": "***"}, {"passwd": "***"}],
+    "HF_TOKEN": "***",
+    "url": "postgresql://***@db.test:5432/x",
+    "tokenizer": "bert",
+    "max_tokens": 5,
+    "access": "https://host.test/a:b@c",
+}
+
+
+def test_secrets_are_masked_by_key_and_url_login() -> None:
+    assert plugin._masked(SECRETS) == MASKED
+
+
+def test_no_secret_reaches_the_spool(tmp_path: Path) -> None:
+    (tmp_path / "Snakefile").write_text(
+        "rule all:\n    output: 'done'\n    shell: 'touch {output}'\n"
+    )
+    (tmp_path / "c.yaml").write_text("db_password: hunter2-planted\nurl: s3://k:planted-pw@b/x\n")
+
+    args = ("--cores", "1", "--configfile", str(tmp_path / "c.yaml"))
+    run = snakemake(tmp_path / "launch", tmp_path / "Snakefile", *args)
+
+    assert run.proc.returncode == 0, run.proc.stderr
+    [data] = run.of("snakemake.config")
+    assert data["values"] == {"db_password": "***", "url": "s3://***@b/x"}
+    assert not any("planted" in f.read_text() for f in run.files())

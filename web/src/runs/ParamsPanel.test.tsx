@@ -9,6 +9,8 @@ import { schemaFields } from "../launch/schemaFields";
 import { providerProps } from "../shell/theme";
 import { DETAIL, run } from "../testing";
 import { NOT_IN_SCHEMA, ParamsView, paramGroups, paramKind, paramsJson, paramsYaml } from "./ParamsPanel";
+import { copyItems } from "./RunHeader";
+import { paramCount } from "./usedParams";
 
 const SCHEMA = {
   $defs: {
@@ -124,8 +126,8 @@ test("a Snakemake run copies as config.json and --configfile YAML", () => {
 test("the values the run used: launch changes first, a config file's marked, a key the schema lacks listed", () => {
   const used = { source: "engine" as const, values: { min_mapped_reads: 10, aligner: "star_rsem", ref: { release: 114 } }, origins: { aligner: "config_file" as const } };
   const groups = paramGroups({ min_mapped_reads: 10 }, sections, {}, used);
-  expect(groups[1].rows.slice(0, 2)).toMatchObject([{ key: "min_mapped_reads", changed: true }, { key: "aligner", value: "star_rsem", changed: false, fromFile: true }]);
-  expect(groups[2].rows).toMatchObject([{ key: "ref", value: { release: 114 }, changed: false }]);
+  expect(groups[0].rows).toMatchObject([{ key: "min_mapped_reads", changed: true }, { key: "aligner", value: "star_rsem", changed: false, fromFile: true }]);
+  expect(groups.at(-1)?.rows).toMatchObject([{ key: "ref.release", value: 114, changed: false }]);
 });
 
 test("without a schema, the used values with those set at launch first", () => {
@@ -152,4 +154,21 @@ test("rebuilt values say they were merged from the files", () => {
   );
   expect(screen.getByText(/Merged from the run's config files/)).toBeInTheDocument();
   expect(screen.getByText("genome")).toBeInTheDocument();
+});
+
+test("a masked value says so", () => {
+  const detail = { ...DETAIL, ...run(), params: {}, params_resolved: { source: "engine", values: { email: "***" }, origins: {} } } as unknown as RunDetail;
+  render(
+    <MantineProvider {...providerProps}>
+      <ParamsView run={detail} sections={[]} />
+    </MantineProvider>,
+  );
+  expect(screen.getByText("*** masked")).toBeInTheDocument();
+});
+
+test("the tab's label, the Summary and Copy config count and copy the values used", () => {
+  const detail = { ...DETAIL, ...run(), params: { ref: { release: 114 } }, params_resolved: { source: "engine", values: { ref: { release: 114, species: "h" }, genome: "g" }, origins: {} } } as unknown as RunDetail;
+  expect(paramCount(detail)).toBe("3 used · 1 changed at launch");
+  expect(copyItems(detail, null).find((i) => i.label.startsWith("Copy config"))?.text).toContain("genome");
+  expect(paramCount({ ...detail, params_resolved: null })).toBe("1 set at launch");
 });

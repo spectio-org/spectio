@@ -31,6 +31,7 @@ Stdlib and the interface only.
 
 import contextlib
 import gc
+import itertools
 import json
 import logging
 import os
@@ -370,6 +371,29 @@ def to_events(record: logging.LogRecord) -> list[tuple[str, dict[str, Any]]]:
 
 # --- The configuration the run uses ----------------------------------------------------------
 
+# A key is secret by its whole words, split at `_`, `-` and camelCase: `tokenizer` and
+# `max_tokens` are not.
+_KEY_WORD = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
+_SECRET_WORDS = {"password", "passwd", "secret", "token", "apikey", "credential", "credentials"}
+_SECRET_PAIRS = {("api", "key"), ("access", "key"), ("private", "key")}
+_URL_LOGIN = re.compile(r"(?<=://)[^/\s?#:@]*:[^/\s?#]*@")  # `user:password@` of a URL
+
+
+def _secret(key: str) -> bool:
+    words = [w.lower() for w in _KEY_WORD.findall(key)]
+    pairs = itertools.pairwise(words)
+    return any(w in _SECRET_WORDS for w in words) or any(p in _SECRET_PAIRS for p in pairs)
+
+
+def _masked(value: Any) -> Any:
+    """`value` (JSON) with `***` for each secret key's value, at any depth, and for the login of
+    a URL. The server masks again (`resolved.py`)."""
+    if isinstance(value, dict):
+        return {k: "***" if _secret(k) else _masked(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_masked(v) for v in value]
+    return _URL_LOGIN.sub("***@", value) if isinstance(value, str) else value
+
 
 def _workflow() -> Any:
     """Snakemake's Workflow object. No record carries it, and `emit` runs on another thread than
@@ -406,7 +430,7 @@ def resolved_config(own: Path) -> dict[str, Any]:
         workflow = _workflow()
         text = json.dumps(workflow.config, default=str)
         data = {
-            "values": json.loads(text, parse_constant=str),  # NaN and Infinity as words
+            "values": _masked(json.loads(text, parse_constant=str)),  # NaN, Infinity as words
             "origins": _config_origins(workflow, own),
         }
         if len(json.dumps(data, ensure_ascii=False).encode()) > MAX_CONFIG_BYTES:

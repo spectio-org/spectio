@@ -52,6 +52,7 @@ import { ResourcesCell, problemOf } from "./ResourceBars";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { isLow, isNear, percent, resourcesLine } from "./resources";
 import { ParamsPanel } from "./ParamsPanel";
+import { MASKED, leaves, paramCount, valueAt } from "./usedParams";
 import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
 import { DataTrail } from "./DataTrail";
@@ -542,15 +543,17 @@ function LogTail({ id, source, ended, onAll, openerRef }: { id: string; source: 
   );
 }
 
-function ParamsList({ params }: { params: RunDetail["params"] }) {
-  const entries = Object.entries(params);
-  if (!entries.length) return <p className="sp-muted">No parameters were set at launch.</p>;
+function ParamsList({ run }: { run: RunDetail }) {
+  const used = run.params_resolved?.values;
+  // with the values used recorded, the aside lists those the launch changed; the tab has them all
+  const entries: [string, unknown][] = used ? leaves(run.params).map(([path]) => [path.join("."), valueAt(used, path)]) : Object.entries(run.params);
+  if (!entries.length) return <p className="sp-muted">{used ? "Nothing was changed at launch." : "No parameters were set at launch."}</p>;
   return (
     <dl className="sp-params">
       {entries.map(([key, value]) => (
         <div key={key}>
           <dt className="sp-mono">{key}</dt>
-          <dd>{typeof value === "string" ? value : JSON.stringify(value)}</dd>
+          <dd>{value === MASKED ? "*** masked" : typeof value === "string" ? value : JSON.stringify(value)}</dd>
         </div>
       ))}
     </dl>
@@ -562,7 +565,6 @@ function ParamsList({ params }: { params: RunDetail["params"] }) {
 function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: RunDetail; server: ServerVersion | null; onLogs: (s: LogSource) => void; logOpener: Ref<HTMLButtonElement>; resultsTab: boolean }) {
   const head = run.head;
   const errs = run.state === "failed" && run.head_logs.includes("head-err"); // FU-P3-124
-  const params = Object.keys(run.params).length;
   return (
     <aside className="sp-aside" aria-label="About this run">
       {head?.alive && head.session && run.origin !== "cli-observed" && <HeadByHand run={run} server={server} />}
@@ -593,8 +595,8 @@ function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: Run
       )}
       {run.origin !== "cli-observed" && !resultsTab && <ResultsSection run={run} />}
       {/* folded at every visit: the one-line summary says how many were set, the fold shows them */}
-      <FoldSection id="params" icon="sliders" title="Parameters" summary={`${params} set at launch`} defaultOpen={false} card>
-        <ParamsList params={run.params} />
+      <FoldSection id="params" icon="sliders" title="Parameters" summary={paramCount(run)} defaultOpen={false} card>
+        <ParamsList run={run} />
       </FoldSection>
     </aside>
   );
@@ -1272,7 +1274,7 @@ export function RunDetailPage({ id }: { id: string }) {
               meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
             />
             <RunTab value="performance" icon="chart" label="Performance" meta="Time and memory" />
-            <RunTab value="parameters" icon="sliders" label="Parameters" meta={`${Object.keys(run.params).length} set`} />
+            <RunTab value="parameters" icon="sliders" label="Parameters" meta={run.params_resolved ? paramCount(run) : `${Object.keys(run.params).length} set`} />
             <RunTab value="logs" icon="terminal" label="Logs" meta={plural(logsOf(run).length, "source", "sources")} />
             {graphOn && <RunTab value="graph" icon="route" label="Graph" meta={`${w.Groups} and their links`} />}
             {central && <RunTab value="history" icon="history" label="History" meta="Who changed what" />}

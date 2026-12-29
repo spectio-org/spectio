@@ -157,3 +157,24 @@ def test_an_index_rebuild_fills_from_the_files_and_marks_it(
     assert found is not None
     assert found["source"] == "files"
     assert found["values"]["ref"] == {"release": 114, "species": "human"}
+
+
+def test_the_read_masks_again(settings: Settings, writer: Writer) -> None:
+    launch = add_run(writer, settings, RUN, "r", "running", engine="snakemake")
+    values = {"api_key": "k", "nested": {"authToken": "t"}, "max_tokens": 3}
+    push(writer, settings, launch, event(1, "snakemake.config", values=values))
+
+    found = detail(client_for(settings, writer))["params_resolved"]["values"]
+
+    assert found == {"api_key": "***", "nested": {"authToken": "***"}, "max_tokens": 3}
+
+
+def test_the_file_merge_masks(tmp_path: Path) -> None:
+    root = pipeline(tmp_path / "p")
+    write(root / "test.yaml", "Password: x\nurl: https://u:p@h/x\ntokenizer: bert\n")
+
+    values = resolved.merge(root, None, None, given(tmp_path, root))["values"]
+
+    assert values["Password"] == "***"  # noqa: S105 - the mask
+    assert values["url"] == "https://***@h/x"
+    assert values["tokenizer"] == "bert"
