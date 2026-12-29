@@ -12,8 +12,8 @@ routes, on a throw-away copy of the database, with no port and no run folder; a 
 the `greens.py --names` of an earlier round: only the new greens' holes). The database is opened
 read-only and never written; give it a copy, not a live server's file.
 
-`parameters used` is the configuration the engine used (Nextflow sends none yet: only the values
-set at launch, counted apart). `meaningful grouping` leaves out the one stage "All steps".
+`parameters used` is the configuration the engine used; the values set at launch are counted
+apart. `meaningful grouping` leaves out the one stage "All steps".
 """
 
 import argparse

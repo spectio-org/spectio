@@ -1,6 +1,7 @@
 """The parameters a run really used: `run_inputs.kind = 'params_resolved'` (ui-spec §4.4).
 
-A Snakemake run sends its engine's own merged `config` (`snakemake.config`, api §14.1). For a run
+A run sends what its engine holds (api §14.1): Snakemake's merged `config` (`snakemake.config`),
+Nextflow's `params` (`nextflow.params`). For a Snakemake run
 of a rebuilt index without that event, `from_files` merges the config files in Snakemake's order,
 and says so (`source: files`); it gives up rather than guess. `params` (what the launch form
 sent, which Relaunch uses) is never touched. All of it is text of the pipeline or of the user:
@@ -79,6 +80,23 @@ def used(conn: Connection, run_id: str) -> dict[str, Any]:
         ).scalar()
     shown: dict[str, Any] = masked(found or {})
     return shown
+
+
+def record_sent(conn: Connection, run_id: str, sent: dict[str, Any]) -> None:
+    """Record a `nextflow.params` event. Nextflow does not say where a value came from: a key
+    the launch form sent is `launch`, any other the pipeline's."""
+    if sent["omitted"]:
+        record(conn, run_id, {"source": "engine", "omitted": sent["omitted"]})
+        return
+    launch = conn.execute(
+        select(run_inputs.c.content)
+        .where(run_inputs.c.run_id == run_id, run_inputs.c.kind == "params")
+        .order_by(run_inputs.c.version.desc())
+        .limit(1)
+    ).scalar()
+    values = sent["values"]
+    origins = {k: "launch" for k in launch or {} if k in values}
+    record(conn, run_id, {"source": "engine", "values": values, "origins": origins})
 
 
 def latest(conn: Connection, run_id: str) -> dict[str, Any] | None:

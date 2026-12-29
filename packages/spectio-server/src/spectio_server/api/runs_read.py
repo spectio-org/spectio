@@ -406,6 +406,7 @@ def _resolved(conn: Connection, run_id: str, row: Any) -> dict[str, Any]:
     """`params_resolved`, the configuration the run used, or `params_reason`, why there is none
     to show (ui-spec §4.4)."""
     found = resolved.latest(conn, run_id)
+    engine = "Nextflow" if row.engine == "nextflow" else "Snakemake"
     if found is not None and "omitted" not in found:
         shown = {k: found.get(k, {}) for k in ("values", "origins")}
         shown["values"] = resolved.masked(shown["values"])  # a second line after the writer's
@@ -414,18 +415,13 @@ def _resolved(conn: Connection, run_id: str, row: Any) -> dict[str, Any]:
         why = (
             "The configuration is larger than 48 KiB, so it was not recorded."
             if found["omitted"] == "too_large"
-            else "Snakemake's configuration could not be read."
-        )
-    elif row.engine != "snakemake":
-        why = (
-            "Spectio records the values set at launch for a Nextflow run, not those from the "
-            "pipeline's configuration."
+            else f"{engine}'s configuration could not be read."
         )
     elif row.state in ("preparing", "queued"):
-        why = "They are recorded when Snakemake starts the workflow."
+        why = f"They are recorded when {engine} starts the workflow."
     else:
         why = (
-            "Not recorded: the run ran before Spectio recorded them, or Snakemake stopped before "
+            f"Not recorded: the run ran before Spectio recorded them, or {engine} stopped before "
             "starting the workflow."
         )
     return {"params_resolved": None, "params_reason": why}
@@ -442,11 +438,7 @@ def _not_recorded(conn: Connection, row: Any, params_reason: str | None) -> list
             ("commit", "no clean Git checkout at launch, or launched before Spectio kept it")
         )
     if params_reason is not None:
-        why = (
-            "only the values set at launch, not the pipeline's configuration"
-            if row.engine != "snakemake"
-            else params_reason.removeprefix("Not recorded: ").rstrip(".")
-        )
+        why = params_reason.removeprefix("Not recorded: ").rstrip(".")
         found.append(("parameters", why))
     if row.target is None:  # one module or one rule has no stages (api §5.10)
         stages = list(

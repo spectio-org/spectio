@@ -16,9 +16,11 @@ from sqlalchemy import exists, insert, select, update
 from spectio_sdk.events import (
     NextflowFlowComplete,
     NextflowFlowCreate,
+    NextflowParams,
     NextflowProcess,
     NextflowTask,
 )
+from spectio_server import resolved
 from spectio_server.failure import nf_request, trace_resources
 from spectio_server.files.taskfiles import native_id, runner_work_rel, task_work_rel
 from spectio_server.ids import new_id
@@ -52,6 +54,8 @@ def project(p: Projection, hook: str, data: BaseModel) -> None:
     elif hook == "onFlowBegin":
         p.set_started()
         freeze.freeze(p)
+    elif isinstance(data, NextflowParams):
+        resolved.record_sent(p.conn, p.run_id, data.model_dump(include={"values", "omitted"}))
     elif isinstance(data, NextflowProcess) and data.process:
         if hook == "onProcessCreate":
             p.process(data.process)
