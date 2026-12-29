@@ -29,7 +29,7 @@ from spectio.config import Settings
 from spectio.refs import FILTER, ExternalRef, Sources, kind_words, ref_url
 from spectio.runner.local import checkable
 from spectio.runner.rundir import RUN_ID
-from spectio_server import authz, efficiency, gates
+from spectio_server import authz, efficiency, gates, resolved
 from spectio_server.api import models
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runner_dirs import remote_dirs
@@ -372,6 +372,7 @@ def run_detail(
         "owner_principal_id": row.owner_principal_id,  # P4 §1: the one who may share the run
         "gate": gates.of_run(conn, run_id),  # T12
         "params": params or {},
+        **_resolved(conn, run_id, row),
         "external_refs": refs_json(refs, ctx.settings.sources),
         "stages_note": note if isinstance(note, str) else None,
         "stall": run_stall(conn, row, ctx),
@@ -394,6 +395,34 @@ def run_detail(
         "resource_notes": _floor_notes(conn, run_id),
         "head_logs": _head_logs(row, ctx),
     }
+
+
+def _resolved(conn: Connection, run_id: str, row: Any) -> dict[str, Any]:
+    """`params_resolved`, the configuration the run used, or `params_reason`, why there is none
+    to show (ui-spec §4.4)."""
+    found = resolved.latest(conn, run_id)
+    if found is not None and "omitted" not in found:
+        shown = {k: found.get(k, {}) for k in ("values", "origins")}
+        return {"params_resolved": {"source": found["source"], **shown}, "params_reason": None}
+    if found is not None:
+        why = (
+            "The configuration is larger than 48 KiB, so it was not recorded."
+            if found["omitted"] == "too_large"
+            else "Snakemake's configuration could not be read."
+        )
+    elif row.engine != "snakemake":
+        why = (
+            "Spectio records the values set at launch for a Nextflow run, not those from the "
+            "pipeline's configuration."
+        )
+    elif row.state in ("preparing", "queued"):
+        why = "They are recorded when Snakemake starts the workflow."
+    else:
+        why = (
+            "Not recorded: the run ran before Spectio recorded them, or Snakemake stopped before "
+            "starting the workflow."
+        )
+    return {"params_resolved": None, "params_reason": why}
 
 
 def _floor_notes(conn: Connection, run_id: str) -> list[str]:

@@ -797,10 +797,21 @@ class DepictioSend(BaseModel):
     detail: str | None
 
 
+class ResolvedParams(BaseModel):
+    """The configuration a run used. `source`: the engine's own, or merged from the run's files
+    at an index rebuild. A key `origins` does not name comes from the pipeline."""
+
+    source: Literal["engine", "files"]
+    values: dict[str, JsonValue]
+    origins: dict[str, Literal["launch", "config_file"]]
+
+
 class RunDetail(Run):
     gate: RunGate | None  # null when the run met no gate yet
     owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
-    params: dict[str, JsonValue]
+    params: dict[str, JsonValue]  # what the launch form sent
+    params_resolved: ResolvedParams | None = None  # what the run used (ui-spec §4.4)
+    params_reason: str | None = None  # why there is no `params_resolved`
     external_refs: list[RunRefOut]
     depictio: DepictioSend | None  # null: this server does not send this run to depictio
     stages_note: str | None  # why declared stages were not applied (P1 Task 27)

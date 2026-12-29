@@ -58,10 +58,12 @@ from spectio.runner.rundir import (
     run_paths,
 )
 from spectio_sdk.targets import REGISTRY_NAME, VERSION, from_registry
+from spectio_server import resolved
 from spectio_server.api.problems import Invalid
 from spectio_server.api.workflows import COMMIT, check_revision, git_url
 from spectio_server.files.pool import READ_TIMEOUT_S, FilePool, Stalled
 from spectio_server.projector.runs import failure_json
+from spectio_server.stages.freeze import StageSources
 from spectio_server.store.runs import EngineConflict, insert_observed_run, insert_run
 from spectio_server.store.schema import runs
 from spectio_server.store.writer import Writer
@@ -96,11 +98,13 @@ def rebuild_index(
     max_runs: int = MAX_RUNS,
     max_bytes: int = MAX_BYTES,
     files: FilePool | None = None,
+    data_dir: Path | None = None,
 ) -> Rebuilt:
     """Add the run directories under `runs_root` that the index lacks, oldest first, then the
     runs of the pointers under `home` (when given) that it lacks. The pointer pass runs in
     `files` when given, bounded by `READ_TIMEOUT_S`; a stuck one is skipped and counted, and the
     next boot or the runner's scan reads it (SEC-P3T25-01)."""
+    sources = StageSources(None, runs_root, data_dir)
     known = writer.submit(lambda conn: set(conn.execute(select(runs.c.id)).scalars())).result()
     with private_dir(runs_root) as fd:
         names = sorted(os.listdir(fd))
@@ -128,6 +132,10 @@ def rebuild_index(
             skipped += 1
             continue
         added += 1
+        if found.native_id is not None:  # a head ran: what its files say the run used
+            content = resolved.from_files(sources, found.manifest)
+            if content is not None:
+                writer.submit(partial(resolved.record, run_id=name, content=content)).result()
     if home is not None:
         known |= set(names)
         for ended in (False, True):
