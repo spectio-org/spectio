@@ -198,10 +198,11 @@ def test_stages_ordered(authed_client: TestClient, seeded_stages: str) -> None:
     }
 
 
-def test_stages_empty(authed_client: TestClient, replayed_flaky: str) -> None:
-    assert authed_client.get(f"{RUNS}/{replayed_flaky}/stages").json() == {"items": []}
+def test_stages_flat_pipeline(authed_client: TestClient, replayed_flaky: str) -> None:
+    items = authed_client.get(f"{RUNS}/{replayed_flaky}/stages").json()["items"]
+    assert [(s["name"], s["source"]) for s in items] == [("All steps", "detected")]
     processes = authed_client.get(f"{RUNS}/{replayed_flaky}/processes").json()["items"]
-    assert {p["stage_id"] for p in processes} == {None}
+    assert {p["stage_id"] for p in processes} == {"detected:1"}
 
 
 def test_stages_source(authed_client: TestClient, seeded_stages: str) -> None:

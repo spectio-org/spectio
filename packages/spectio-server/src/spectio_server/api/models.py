@@ -815,6 +815,7 @@ class RunDetail(Run):
     external_refs: list[RunRefOut]
     depictio: DepictioSend | None  # null: this server does not send this run to depictio
     stages_note: str | None  # why declared stages were not applied (P1 Task 27)
+    stages_basis: list[str] = []  # what the detected stages were grouped by (ui-spec §5.1.1)
     stall: Stall | None  # null unless the stall check found one (FU-P3-126)
     failures: list[Failure]  # the first 10 (P1 Task 29)
     failures_total: int

@@ -8817,6 +8817,14 @@
             ],
             "title": "Set Resources"
           },
+          "stages_basis": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Stages Basis",
+            "type": "array"
+          },
           "stages_note": {
             "anyOf": [
               {

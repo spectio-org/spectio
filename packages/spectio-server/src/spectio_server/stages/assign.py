@@ -12,6 +12,10 @@ from typing import Literal
 
 Source = Literal["declared", "detected"]
 MAX_STAGES = 8  # the gauge holds 1 to 8 sectors (ui-spec §3.2)
+ALL_STEPS = "All steps"  # nothing to group by: one detected stage
+OTHER_STEPS = "Other steps"  # the detected stage of what no group holds
+# What a detected stage was built from (ui-spec §5.1.1); a declared one has none.
+Basis = Literal["files", "subworkflows", "module", "prefix", "headers", "folders", "other", "all"]
 
 
 @dataclass(frozen=True)
@@ -21,6 +25,8 @@ class StageDef:
     source: Source
     description: str | None
     match: tuple[str, ...]
+    basis: Basis | None = None
+    unlisted: tuple[str, ...] = ()  # rules of its group that `--list-rules` left out
 
 
 class Overlap(ValueError):

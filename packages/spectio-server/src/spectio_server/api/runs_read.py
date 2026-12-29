@@ -356,6 +356,7 @@ def run_detail(
         select(events.c.payload).where(events.c.run_id == run_id, events.c.type == STAGES_FROZEN)
     ).scalar()
     note = (frozen or {}).get("note")
+    basis = (frozen or {}).get("basis")
     params = conn.execute(
         select(run_inputs.c.content)
         .where(run_inputs.c.run_id == run_id, run_inputs.c.kind == "params")
@@ -375,6 +376,7 @@ def run_detail(
         **_resolved(conn, run_id, row),
         "external_refs": refs_json(refs, ctx.settings.sources),
         "stages_note": note if isinstance(note, str) else None,
+        "stages_basis": basis if isinstance(basis, list) else [],
         "stall": run_stall(conn, row, ctx),
         "failures": failures,
         "failures_total": total,
