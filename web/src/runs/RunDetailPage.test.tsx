@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DETAIL, FakeEventSource, NO_RESOURCES, VERSION, app, fetched, json, run, serve, stubStream } from "../testing";
+import { viewport, DETAIL, FakeEventSource, NO_RESOURCES, VERSION, app, fetched, json, run, serve, stubStream } from "../testing";
 
 beforeEach(stubStream);
 afterEach(() => vi.unstubAllGlobals());
@@ -1395,6 +1395,24 @@ test("#161: a target run keeps its header while the rules load, fail, then are r
   expect(await screen.findByText(/^No job started\. The steps appear once Snakemake plans the jobs\./)).toBeInTheDocument();
   expect(screen.getByText("This run targets rule qc_report")).toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Steps to the target" })).toBeNull();
+});
+
+test("#282: on the phone a rule target run shows its steps alone, each name opening its rule", async () => {
+  viewport(390);
+  const rule = (process: string, retries: number) => ({ process, stage_id: null, counts: { succeeded: 1 }, retries, status: "done", is_checkpoint: false, lower_bound: false });
+  detail(
+    { workflow: SNAKEMAKE, target: RULE_TARGET },
+    {
+      [`${URL_}/processes`]: { items: [rule("make_reads", 2), rule("qc_report", 0)] },
+      [URL_]: { ...DETAIL, ...run({ workflow: SNAKEMAKE, target: RULE_TARGET }) },
+    },
+  );
+  app(`/runs/${ID}`);
+  const steps = await screen.findByRole("list", { name: "Steps to the target" });
+  expect(screen.queryByRole("list", { name: "Rules" })).toBeNull();
+  expect(within(steps).getByText(/2 retried/)).toBeInTheDocument();
+  await userEvent.setup().click(within(steps).getByRole("button", { name: "Open rule qc_report" }));
+  expect(await screen.findByRole("button", { name: "All rules" })).toBeInTheDocument();
 });
 
 test("#195: a rule target run whose pipeline has stages shows the chain in its Stages card", async () => {
