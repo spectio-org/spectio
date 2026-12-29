@@ -76,6 +76,7 @@ import {
 } from "./stateWord";
 
 export const RUN_ID = /^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$/; // api §7, as the server checks it
+const NOT_RECORDED: Record<string, string> = { commit: "Git commit" }; // the others read as they are
 const CANCELLABLE = new Set(["preparing", "queued", "running"]); // api §5.16: a preparing run too
 const LOGS: { source: LogSource; label: string }[] = [
   { source: "head-out", label: "Head output" },
@@ -321,6 +322,12 @@ function StagesOrProcesses({
       {run.stages_note && !(run.target && !stages.length) && (
         <p role="note" className="sp-muted">
           {run.stages_note}
+        </p>
+      )}
+      {run.not_recorded && run.not_recorded.length > 0 && (
+        <p role="note" className="sp-muted">
+          Not recorded:{" "}
+          {run.not_recorded.map((g) => `${NOT_RECORDED[g.item] ?? g.item} (${g.reason})`).join("; ")}
         </p>
       )}
       {processes.length > 0 && processes.every((p) => p.status === "up_to_date") && (

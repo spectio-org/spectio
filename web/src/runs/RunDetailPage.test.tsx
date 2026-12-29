@@ -158,6 +158,18 @@ test("the stages note says why declared stages were not applied, (P1 Task 27)", 
   expect(screen.getByText(/No stages for this pipeline/)).toBeInTheDocument();
 });
 
+test("one line says what an ended run does not record, and why", async () => {
+  const not_recorded = [
+    { item: "commit", reason: "no clean Git checkout at launch" },
+    { item: "graph", reason: "the engine sent none" },
+  ];
+  detail({}, { [URL_]: { ...DETAIL, ...run(), not_recorded } });
+  app(`/runs/${ID}`);
+  expect(await screen.findByRole("note")).toHaveTextContent(
+    "Not recorded: Git commit (no clean Git checkout at launch); graph (the engine sent none)",
+  );
+});
+
 test("the stages note over detected stages", async () => {
   const note = "The stages of spectio.yml were not applied: NFCORE:QC matches 2 stages.";
   detail({}, {

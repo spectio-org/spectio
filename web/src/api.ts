@@ -435,6 +435,7 @@ export interface RunDetail extends Run {
    * the instance's configuration, null when it has none. Absent from an older server. */
   external_refs?: { ref: string; role: LinkRole | null; name: string | null; url: string | null }[];
   /** Why declared stages were not applied: two matching overlays, overlapping globs. */
+  not_recorded?: { item: string; reason: string }[];
   stages_note: string | null;
   stages_basis?: string[];
   /** Tasks held as running whose SLURM jobs are gone from squeue and sacct (FU-P3-126). */
