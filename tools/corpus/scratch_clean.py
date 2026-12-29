@@ -35,7 +35,16 @@ LIVE_H = 48  # hours without a sign of life after which a run with no exit file 
 
 def name(location):
     """`owner/repo` and `repo` name the same pipeline: history.jsonl has both forms."""
-    return location.rstrip("/").split("/")[-1].lower()
+    return location.rstrip("/").split("/")[-1].lower().removesuffix(".git")
+
+
+def own_name(run):
+    """The pipeline a run's own record names, or None: many early runs are in no result file."""
+    try:
+        with open(run + "/.spectio/run.json") as f:
+            return name(json.load(f)["workflow"]["location"]) or None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
 
 
 def manifest(real, keep_plans):
@@ -105,7 +114,7 @@ def choose(root, m):
         used = dict(zip(runs, ex.map(envs_named, runs)))
     free, needed = set(), set()
     for r, e in used.items():
-        pipeline = m["runs"].get(os.path.basename(r))
+        pipeline = m["runs"].get(os.path.basename(r)) or own_name(r)
         (needed if pipeline is None or pipeline in protected else free).update(e)
     conda = root + "/software-cache/conda/"
     envs = [conda + e for e in sorted(free - needed) if os.path.isdir(conda + e)]
