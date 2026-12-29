@@ -2,7 +2,7 @@ import { ActionIcon, Button, SegmentedControl, VisuallyHidden } from "@mantine/c
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useWho } from "../access";
-import { type AdminUser, disableUser, listAdminGroups, listUsers } from "../api";
+import { type AdminUser, disableUser, enableUser, listAdminGroups, listUsers } from "../api";
 import { Icon } from "../icons";
 import { Ago } from "../shell/Ago";
 import { AdminTable, type AdminTableColumn } from "../shell/table/AdminTable";
@@ -34,6 +34,7 @@ export function UsersPage() {
   const [state, setState] = useState<State>("All");
   const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<AdminUser | null>(null);
+  const [enabling, setEnabling] = useState<AdminUser | null>(null);
   const [bulk, setBulk] = useState<AdminUser[] | null>(null);
   const bulkItems = useMemo(() => (bulk ?? []).map((u) => ({ id: u.principal_id, label: nameOf(u) })), [bulk]);
   const groupsOf = useMemo(() => {
@@ -117,6 +118,14 @@ export function UsersPage() {
             <span className="sp-muted">Signs the user out and blocks the next sign-in; their runs stay.</span>
           </div>
         )}
+        {u.disabled_at && (
+          <div className="sp-admin-acts">
+            <Button variant="light" leftSection={<Icon name="power" />} onClick={() => setEnabling(u)}>
+              Enable
+            </Button>
+            <span className="sp-muted">The user can sign in again.</span>
+          </div>
+        )}
       </div>
     );
   };
@@ -172,10 +181,16 @@ export function UsersPage() {
             }
             selection={selection}
             rowActions={(u) =>
-              !u.disabled_at && u.principal_id !== me && (
-                <ActionIcon variant="subtle" color="gray" onClick={() => setAsking(u)} aria-label={`Disable ${nameOf(u)}`}>
+              u.disabled_at ? (
+                <ActionIcon variant="subtle" color="gray" onClick={() => setEnabling(u)} aria-label={`Enable ${nameOf(u)}`}>
                   <Icon name="power" />
                 </ActionIcon>
+              ) : (
+                u.principal_id !== me && (
+                  <ActionIcon variant="subtle" color="gray" onClick={() => setAsking(u)} aria-label={`Disable ${nameOf(u)}`}>
+                    <Icon name="power" />
+                  </ActionIcon>
+                )
               )
             }
             renderDetail={detail}
@@ -195,7 +210,17 @@ export function UsersPage() {
         onClose={() => setAsking(null)}
         onConfirm={() => disableUser(asking!.principal_id).then(load)}
       >
-        {asking && nameOf(asking)} will be signed out and cannot sign in again. Spectio has no way to undo this yet. Their runs stay.
+        {asking && nameOf(asking)} will be signed out and cannot sign in again. Their runs stay.
+      </ConfirmModal>
+      <ConfirmModal
+        title="Enable this user?"
+        confirm="Enable"
+        color="blue"
+        opened={enabling !== null}
+        onClose={() => setEnabling(null)}
+        onConfirm={() => enableUser(enabling!.principal_id).then(load)}
+      >
+        {enabling && nameOf(enabling)} will be able to sign in again. Their earlier sessions, access tokens and runner connections stay revoked.
       </ConfirmModal>
       <BulkActionModal
         opened={bulk !== null}
@@ -203,7 +228,7 @@ export function UsersPage() {
         noun="users"
         nounSingular="user"
         items={bulkItems}
-        note="They are signed out and cannot sign in again; Spectio has no way to undo this yet. Their runs stay."
+        note="They are signed out and cannot sign in again. Their runs stay."
         onRun={disableUser}
         onDone={load}
         onClose={() => setBulk(null)}

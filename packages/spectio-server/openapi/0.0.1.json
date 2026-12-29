@@ -12129,6 +12129,39 @@
         "summary": "Disable"
       }
     },
+    "/api/v1/admin/users/{principal_id}:enable": {
+      "post": {
+        "description": "Let a disabled user sign in again; enabling an active one changes nothing. Their sessions,\naccess tokens and runner credentials are revoked: whatever was held when they were disabled\nstays refused (authentication spec \u00a73).",
+        "operationId": "enable_api_v1_admin_users__principal_id__enable_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "principal_id",
+            "required": true,
+            "schema": {
+              "title": "Principal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enable"
+      }
+    },
     "/api/v1/auth/links": {
       "post": {
         "operationId": "new_link_api_v1_auth_links_post",

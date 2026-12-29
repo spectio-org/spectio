@@ -5,10 +5,12 @@ import { type ReactNode, useEffect, useState } from "react";
 /** Asks before an action that cannot be undone from the page. Cancel has focus first and focus
  * returns to the opener. `onConfirm` is the action: while it runs the buttons wait, a failure is
  * shown in the dialog (which stays open), and success closes it. */
-export function ConfirmModal({ title, confirm, opened, onClose, onConfirm, children }: {
+export function ConfirmModal({ title, confirm, color = "failed", opened, onClose, onConfirm, children }: {
   title: string;
   /** The confirm button's label. */
   confirm: string;
+  /** The confirm button's colour; red unless the action takes nothing away. */
+  color?: string;
   opened: boolean;
   onClose: () => void;
   onConfirm: () => Promise<unknown>;
@@ -44,7 +46,7 @@ export function ConfirmModal({ title, confirm, opened, onClose, onConfirm, child
         <Button variant="default" data-autofocus disabled={submitting} onClick={onClose}>
           Cancel
         </Button>
-        <Button color="failed" loading={submitting} onClick={run}>
+        <Button color={color} loading={submitting} onClick={run}>
           {confirm}
         </Button>
       </div>

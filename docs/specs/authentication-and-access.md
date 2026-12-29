@@ -108,6 +108,8 @@ In 0.0.1 single-user mode the browser session is a row of the server's database,
 
 Two consequences of a persistent cookie (#375, 2026-11-25). The cookie has no `Domain`, but browsers do not isolate cookies by port, so another server of the same user on another port of the same host is sent it too; this is an accepted risk in 0.0.1, since the server rejects an unknown session, and on a shared login node `session_idle_days` should be shortened. And expiry follows the wall clock: a clock set back lengthens a session, one set forward ends it.
 
+**Enabling a user again** (2026-12-29, assumed: inbox #290). `POST /admin/users/{id}:enable`, for an instance admin, lets a disabled user sign in again. Their sessions, personal access tokens and runner credentials are revoked at that moment: nothing held before the disable comes back. They sign in, and register their runner again. Enabling an active user changes nothing.
+
 ### 3.1 Browser hardening
 
 *(decided — Thomas, 2026-10-27, inbox #23)*

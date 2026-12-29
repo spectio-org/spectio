@@ -6,7 +6,7 @@ user's session and next sign-in are refused.
 Single mode keeps the family on the same tables, its one implicit user the admin (`check_admin`).
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 
@@ -20,7 +20,9 @@ from spectio_server.store.schema import (
     audit_log,
     environments,
     identities,
+    personal_access_tokens,
     principals,
+    runner_credentials,
     runners,
     users,
 )
@@ -57,6 +59,7 @@ def test_only_an_admin_lists_invites_and_disables(central: SimpleNamespace) -> N
         assert c[name].get(USERS).status_code == 403, name
         assert c[name].post(USERS, json={"email": EMAIL}).status_code == 403, name
         assert c[name].post(f"{USERS}/usr_x:disable").status_code == 403, name
+        assert c[name].post(f"{USERS}/usr_x:enable").status_code == 403, name
         assert c[name].get(RUNNERS).status_code == 403, name
     listed = c["dave"].get(USERS)
     assert listed.status_code == 200
@@ -154,6 +157,67 @@ def test_a_disabled_user_is_signed_out_and_cannot_sign_in(central: SimpleNamespa
     assert len(audited(central, "user.disabled")) == 1
     missing = c["dave"].post(f"{USERS}/usr_nobody:disable")
     assert missing.status_code == 404, missing.text
+
+    assert c["dave"].post(f"{USERS}/{pid}:enable").status_code == 204
+    assert erin.get(RUNS).status_code == 401  # the session from before does not come back
+    assert central.writer.submit(again).result() == pid  # she can sign in again
+    erin.cookies.set(cookie, central.app.state.sessions.create(pid))
+    assert erin.get(f"{RUNS}/{erin_run}").status_code == 200
+    assert c["dave"].post(f"{USERS}/{pid}:enable").status_code == 204  # already active
+    assert erin.get(RUNS).status_code == 200  # so the new session is kept
+    (entry,) = audited(central, "user.enabled")
+    assert entry.object_id == pid and entry.diff == {"email": EMAIL}
+    assert c["dave"].post(f"{USERS}/usr_nobody:enable").status_code == 404
+
+
+def test_enabling_a_user_revokes_their_access_tokens_and_runner_credentials(
+    central: SimpleNamespace,
+) -> None:
+    """What was held before the disable is not revived by the enable."""
+    now = datetime.now(UTC)
+    pid = central.ids["alice"]
+
+    def give(conn: Any) -> None:
+        env = conn.execute(select(environments.c.id).limit(1)).scalar()
+        conn.execute(
+            insert(runners).values(
+                id="rnr_alice",
+                environment_id=env,
+                principal_id=pid,
+                version="0.0.1",
+                owner_principal_id=pid,
+                created_at=now,
+                created_by=pid,
+            )
+        )
+        conn.execute(
+            insert(runner_credentials).values(
+                id="rcr_alice",
+                runner_id="rnr_alice",
+                digest=b"r" * 32,
+                kind="runner",
+                created_at=now,
+            )
+        )
+        conn.execute(
+            insert(personal_access_tokens).values(
+                id="pat_alice",
+                name="ci",
+                user_id=pid,
+                sha256=b"p" * 32,
+                scopes="runs:read",
+                created_at=now,
+                expires_at=now + timedelta(days=1),
+            )
+        )
+
+    central.writer.submit(give).result()
+    dave = central.clients["dave"]
+    assert dave.post(f"{USERS}/{pid}:disable").status_code == 204
+    assert dave.post(f"{USERS}/{pid}:enable").status_code == 204
+    assert rows(central, personal_access_tokens)[0].revoked_at is not None
+    assert rows(central, runner_credentials)[0].revoked_at is not None
+    assert rows(central, runners, runners.c.id == "rnr_alice")[0].status == "revoked"
 
 
 def test_the_admin_sees_every_users_runner(central: SimpleNamespace) -> None:
