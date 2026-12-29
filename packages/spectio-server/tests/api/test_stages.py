@@ -455,9 +455,15 @@ def test_stages_frozen_at_flow_begin(replayed: Replayed) -> None:
     )
     rows = replayed.stages()
     ids = [f"detected:{n}" for n in range(1, 9)]
-    assert [s.stage_id for s in rows] == [*ids, "detected:other"]  # never refrozen
-    assert [s.name for s in rows][-2:] == ["Report", "Other steps"]
-    assert replayed.stage_of() == {late: "detected:other"}
+    assert [s.stage_id for s in rows] == ids  # never refrozen, and never a ninth (§3.2)
+    assert rows[-1].name == "Report"
+    assert rows[-2].name.endswith(" + Other steps")
+    assert replayed.stage_of() == {late: "detected:7"}
+    replayed.send(
+        {"hook": "onProcessCreate", "process": "X:LATER"}, task("onTaskPending", "X:LATER", "S1")
+    )
+    assert replayed.stage_of()["X:LATER"] == "detected:7"
+    assert rows[-2].name == replayed.stages()[-2].name  # named once
 
 
 def test_stage_states(replayed: Replayed) -> None:

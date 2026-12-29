@@ -168,13 +168,17 @@ def rule_files(main: Path, top: Path | None = None) -> list[_File]:
     return files
 
 
+# The order number a file, folder or title may start with: `01_trim`, `2. QC`.
+NUMBERED = re.compile(r"^\s*\d+\s*[_.\-)\s]\s*(?=[A-Za-z])")
+
+
 def humanise(stem: str) -> str:
-    return stem.replace("_", " ").replace("-", " ").strip().capitalize()
+    return NUMBERED.sub("", stem).replace("_", " ").replace("-", " ").strip().capitalize()
 
 
 def _label(text: str) -> str:
     """A title or a folder as written when it has its own capitals (`FastQC`), else humanised."""
-    text = text.replace("_", " ").strip()
+    text = NUMBERED.sub("", text).replace("_", " ").strip()
     return humanise(text) if text.islower() or text.isupper() else text[:1].upper() + text[1:]
 
 

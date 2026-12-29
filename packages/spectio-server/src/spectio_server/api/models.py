@@ -806,7 +806,13 @@ class ResolvedParams(BaseModel):
     origins: dict[str, Literal["launch", "config_file"]]
 
 
+class NotRecorded(BaseModel):
+    item: Literal["commit", "parameters", "stages", "graph", "results"]
+    reason: str
+
+
 class RunDetail(Run):
+    not_recorded: list[NotRecorded] = []  # what an ended run does not show, and why
     gate: RunGate | None  # null when the run met no gate yet
     owner_principal_id: str | None = None  # the run's owner (P4 §1): the one who may share it
     params: dict[str, JsonValue]  # what the launch form sent

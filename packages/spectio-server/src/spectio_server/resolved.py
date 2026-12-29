@@ -66,6 +66,21 @@ class NotKnown(ValueError):
     """The files do not say what the run used."""
 
 
+def used(conn: Connection, run_id: str) -> dict[str, Any]:
+    """The parameters a run used, secrets masked: the engine's configuration when it was
+    recorded, else the values set at launch."""
+    found = (latest(conn, run_id) or {}).get("values")
+    if not found:
+        found = conn.execute(
+            select(run_inputs.c.content)
+            .where(run_inputs.c.run_id == run_id, run_inputs.c.kind == "params")
+            .order_by(run_inputs.c.version.desc())
+            .limit(1)
+        ).scalar()
+    shown: dict[str, Any] = masked(found or {})
+    return shown
+
+
 def latest(conn: Connection, run_id: str) -> dict[str, Any] | None:
     found = conn.execute(
         select(run_inputs.c.content)
