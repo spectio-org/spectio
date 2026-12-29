@@ -1633,3 +1633,28 @@ Causes of the reds:
 **Not launched.** 114 (needs `numpy<2`, which the SLURM executor plugin excludes), 228 (needs Chromium), 236 (needs a separate server restart).
 
 Round 28 greens: NF 90, SMK 71
+
+### Round 27 results
+
+!!! info "2026-12-29 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 and 9.16.1 · rows 421 to 437 of `r27/plan.yaml`, driver `rounds/drive_plan.py`, 10 workers"
+    First tries of the Snakemake candidates that round 24 left. 16 of 17 rows were started and all 16 ended; every try (19) is in `tests/pipelines/real/r27/results.jsonl`. No pipeline code was changed. The first eight rows failed at start-up; after that, a second try or a new launch was made only after `snakemake -n` passed in a SLURM job. Data steps documented by the pipelines were done in the server's cache (`gzip` of the test data for 422, the reference for 429). Files under `/scratch/tweber`: 6,245,262 before, 9,002,153 near the end (limit 14 million). About one hour.
+
+**Green (4):** 422 `biodiversitydata-se/amplicon-multi-cutadapt` (second try, 36 of 36 steps), 423 `metagenome-atlas/metagenome_instrain` (10 of 10), 434 `mtinti/myBarcode-Seq` (13 of 13) and 437 `suvrathaprasad/dN-dS-Snakemake-pipeline` (106 of 106). Each was checked in the run's output.
+
+**What the greens show** (server database, read-only). All 4 record the exact commit. None shows its tasks in a stage (0 of 13, 10, 36 and 106 tasks). The recorded parameters are empty (`{}`) for all 4.
+
+Causes of the reds:
+
+- **Environment (the versions solved today no longer work):** 425, no `pkg_resources` for `multiqc`; 426, `numpy.typing` has no `NDArray`; 428, `tensorflow-estimator` 1.13 is not in the channels; 429, pandas refuses `squeeze` (with an older pandas, the workflow asks for a BAM file that no rule makes); 431, `setuptools==52.0.0` is not in the channels; 432, `peppy` is missing, then `KeyError: 'seqkit_rmdup'` in the test configuration; 436, `multi_qc` raises a `TypeError` on `None | type` (76 of 78 steps).
+- **Engine version:** 427, `Resources` has no `from_mapping` on 9.27.2. On 9.16.1 the dry run needs 18 cores for a piped group.
+- **Tool crash on the node:** 424, Mantid stops with `free(): invalid pointer`.
+- **Pipeline:** 421, `KeyError: 'structure'` in a module taken from another repository's `main`; 435, `ChildIOException` in the `format_starsolo` job (not investigated).
+- **Data:** 430, the Snakefile reads example data that is not shipped.
+
+**Spectio gaps seen.** A launch cannot pass `--set-threads` (427). A `resources/` folder at the root of the pipeline is not in the run folder when no working directory is set (first try of 431). A parameters file behind a link is refused (first try of 428). Python packages added for the engine are also seen by the Python of the rule environments (433).
+
+**Not launched.** 433 `cuspuk/workflow_cgMLST_outbreaks`: it needs `peppy`, then an older pandas, and that engine package breaks the server's conda.
+
+**Left running from round 28.** 39, 244 and 258 had not ended. Round 29 records them. They are not counted.
+
+Round 27 greens: NF 90, SMK 75
