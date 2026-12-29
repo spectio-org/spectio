@@ -108,3 +108,8 @@ Ten runs per engine, from the API's answers on that copy. **Nobody looked at the
 | snakemake-workflows/rna-seq-star-deseq2 | succeeded, 51 | 6: Ref, Trim, Qc | 25/38 | 8 | commit |
 | vollgerlab/StainedGlass | succeeded, 18 | All steps | 26/14 | 7 | no commit |
 | zavolanlab/zarp | succeeded, 72 | 3: Paired end, Single end, Main workflow | 38/67 | none | no commit |
+
+## RQ-4: the parameters a Nextflow run used (2026-12-29)
+
+- The Parameters tab of a new Nextflow run shows its `params` (config and script values, params file, command line), secrets masked. Seen with local runs on Nextflow 25.10.4, 26.04.6 and 26.10.5, spool to server in tests; 25.04 only read; not yet seen on a cluster run or in the deployed app.
+- Older runs keep the values set at launch, and say so.
