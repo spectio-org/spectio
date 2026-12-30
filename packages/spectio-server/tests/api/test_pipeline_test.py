@@ -3,12 +3,13 @@
 becomes `POST /runs` with `workflow.workdir`, `workflow.params_file` and `workflow.main_script`,
 each a path inside the pipeline (a leading `.test` allowed), opened with no link on the way."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import Connection, insert, update
 
 from spectio.config import Settings
 from spectio.runner import loop, resume
@@ -16,7 +17,7 @@ from spectio.runner.engines import EngineInfo
 from spectio.runner.loop import LaunchPayload
 from spectio.runner.rundir import make_run_dirs, read_run_manifest, run_paths
 from spectio_server.sink import StoreSink
-from spectio_server.store.schema import runs
+from spectio_server.store.schema import attempts, runs, tasks
 from spectio_server.store.writer import Writer
 
 from .test_launch import INSPECT, RUNS, RecordingLauncher, fields, prepared, refused
@@ -215,6 +216,67 @@ def failed_run(
         lambda c: c.execute(update(runs).where(runs.c.id == run_id).values(state="failed"))
     ).result()
     return run_id
+
+
+def test_the_engine_log_is_read_in_the_workdir(
+    authed_client: TestClient, tmp_path: Path, settings: Settings, writer: Writer
+) -> None:
+    """Snakemake runs in the mirrored `workdir`, and writes its own log there."""
+    run_id = failed_run(authed_client, smk(tmp_path), settings, writer, workdir=".test")
+    writer.submit(
+        lambda c: c.execute(update(runs).where(runs.c.id == run_id).values(state="running"))
+    ).result()
+    launch_dir = run_paths(settings.runs_root, run_id).launch_dir
+    logs = launch_dir / ".test" / ".snakemake" / "log"
+    logs.mkdir(parents=True)
+    (logs / "a.snakemake.log").write_text("80 of 80 steps (100%) done\n")
+    found = authed_client.get(f"{RUNS}/{run_id}/logs", params={"source": "engine"})
+    assert (found.status_code, found.text) == (200, "80 of 80 steps (100%) done\n")
+
+
+def test_a_jobs_logs_are_found_in_the_workdir(
+    authed_client: TestClient,
+    tmp_path: Path,
+    settings: Settings,
+    writer: Writer,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A rule's `log:` is recorded relative to the `workdir`; the SLURM job log, absolute, below
+    it. Both are listed and read there, and a failed job's cause shows its SLURM log."""
+    monkeypatch.setattr(resume, "processes_in", lambda path: [])  # no /proc on every system
+    run_id = failed_run(authed_client, smk(tmp_path), settings, writer, workdir=".test")
+    base = run_paths(settings.runs_root, run_id).launch_dir / ".test"
+    slurm = ".snakemake/slurm_logs/rule_a/1.log"
+    for rel, text in (("logs/a.log", "rule text\n"), (slurm, "slurm text\n")):
+        (base / rel).parent.mkdir(parents=True, exist_ok=True)
+        (base / rel).write_text(text)
+    now = datetime.now(UTC)
+
+    def job(c: Connection) -> None:
+        c.execute(
+            insert(tasks).values(
+                id="task_wd", run_id=run_id, process_or_rule="a", state="failed",
+                created_at=now,
+            )
+        )  # fmt: skip
+        c.execute(
+            insert(attempts).values(
+                id="att_wd", task_id="task_wd", n=1, launch_n=1, state="failed", created_at=now,
+                logs=[
+                    {"path": "logs/a.log", "kind": "rule_log"},
+                    {"path": f".test/{slurm}", "kind": "rule_log"},  # as older servers kept it
+                ],
+            )
+        )  # fmt: skip
+
+    writer.submit(job).result()
+    listed = authed_client.get("/api/v1/tasks/task_wd/attempts/1/files").json()["files"]
+    assert [(f["name"], f["kind"], f["state"]) for f in listed] == [
+        (".test/logs/a.log", "rule_log", "present"),
+        (f".test/{slurm}", "slurm_log", "present"),
+    ]
+    (failed_job,) = authed_client.get(f"{RUNS}/{run_id}").json()["failures"]
+    assert failed_job["log_tail"] == "slurm text"
 
 
 def test_resume_keeps_the_test_fields(

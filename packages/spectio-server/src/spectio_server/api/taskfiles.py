@@ -37,6 +37,7 @@ from spectio_server.api.models import TaskFiles
 from spectio_server.api.problems import Invalid, Problem, not_found
 from spectio_server.api.runner_dirs import remote_dirs
 from spectio_server.api.runs_read import read
+from spectio_server.failure import in_workdir, run_workdir
 from spectio_server.files.confine import MAX_READ, TAIL, NotAllowed, NotFound
 from spectio_server.files.pool import READ_TIMEOUT_S, Stalled
 from spectio_server.files.taskfiles import (
@@ -98,8 +99,9 @@ def load_attempt(conn: Connection, task_id: str, n: int, runs_root: Path) -> Att
     ).one_or_none()
     if row is None:
         return None
+    workdir = run_workdir(conn, row.run_id)
     logs = tuple(
-        (log["path"], log["kind"])
+        (in_workdir(workdir, log["path"]), log["kind"])
         for log in row.logs or []
         if isinstance(log, dict) and isinstance(log.get("path"), str)
     )
