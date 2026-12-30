@@ -1722,7 +1722,7 @@ Round 30 greens: NF 103, SMK 89
 ### Round 32 results
 
 !!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 and 9.16.1 · rows of `r32/plan.yaml` and `r35/plan.yaml`, driver `rounds/drive_plan.py`, at most 10 live runs · server at #556"
-    The launches of rounds 32 and 35, allowed by Thomas on 2026-12-30 (inbox #292). Tried again rows included, every one has ended but `mikropml`. Every try is in `r32/results.jsonl` and `r35/results.jsonl`. No pipeline code was changed.
+    The launches of rounds 32 and 35, allowed by Thomas on 2026-12-30 (inbox #292). All have ended. Every try is in `r32/results.jsonl` and `r35/results.jsonl`. No pipeline code was changed.
 
 **Green (13), every step done in Snakemake's log:** `Javannio/aedes-variant-calling`, `altintasali/GTFforge`, `MPUSP/snakemake-bacterial-rnaseq-processing`, `niekwit/smallRNA-seq` (84 steps; before, one rule only), `snakemake-workflows/cyrcular-calling`, `isaacvock/PROseq_etal`, `logsdon-lab/Snakemake-NucFlag`, `milesroberts-123/snake-mk`, `leightonpayne/mmseqs-cluster`, `tbooth/pod5_by_pore`, `snakemake-workflows/rna-seq-xengsort`, `sanjaynagi/rna-seq-pop`, `DavideBrex/SpikeFlow`.
 
@@ -1744,13 +1744,13 @@ Causes of the reds:
 - **Environment:** `GAVISUNK`, `AmpSeeker` and `NodeRAD`, the version that would fix them conflicts with the environment file; `rnaseq.analysis`, a post-link script fails.
 - **Pipeline or tool version:** `dna-seq-mtb` (`varlociraptor` refuses the formula), `tucca-rna-seq` (design formula), `WeavePop` (`repeat_modeler`), `RDscan` (a wrapper's `TypeError`).
 - **Pipeline script:** `mirflowz`, 57 of 60 steps: `merge_tables.R` refuses its own options, as in round 14.
-- **Memory:** `mikropml`, `find_feature_importance` was killed. A try with 40 GB was still running at 13:50.
-- **Late tries:** `rna-seq-kallisto-sleuth`, `goatools_go_enrichment` and `diffexp_datavzrd` failed again with an older `pandas`; `3t-seq`, its Snakefile needs the Python package `rich`, absent from the engine's environment.
+- **Memory:** `mikropml`, `find_feature_importance` was killed. The try with 40 GB failed too; the cause was not traced further.
+- **Late tries:** `rna-seq-kallisto-sleuth`, `goatools_go_enrichment` and `diffexp_datavzrd` failed again with an older `pandas`; `3t-seq`, first stopped by the missing Python package `rich`, then, with it, by `trimmomatic: command not found` in its jobs and sample sheet errors (`Missing 'filename'`); not traced further.
 - **Cause not found:** `species-quantification` (`kraken2_build`, empty log), `RiboSnake` (a sample sheet missing in the jobs).
 
 **Spectio gaps seen.** A partial configuration was refused although Snakemake completes it (fixed in #557). A dry run outside Spectio does not check Spectio's own launch rules: 5 rows passed it and were then refused.
 
-**Files under `/scratch/tweber`:** 14,388,666 at about 11:45, above the limit of 14 million. No new launch before a clean-up.
+**Files under `/scratch/tweber`:** 14,388,666 at about 11:45, above the limit of 14 million. After the approved clean-up at 15:03 (121 work folders of recorded runs, 504 conda environments, their package lists saved): 5,387,994.
 
 Round 32 greens: NF 103, SMK 102
 
