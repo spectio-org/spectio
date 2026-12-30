@@ -1,0 +1,369 @@
+# Round 35: second tries of red Snakemake rows of rounds 27 and 30, and the 11 rows of round 32 that need a
+# server change (lot G3-R31-SMK, 2026-12-30). A plan only: nothing was launched (inbox #292).
+# $DATA = /scratch/tweber/spectio-t1/r32 (the data round 32 prepared). No pipeline repository changes.
+# Left out, with the reason: 428 and 431 need packages that conda-forge and bioconda do not serve; 429 asks
+# for a BAM file that no rule makes; 448 pip cannot resolve the environment's own package; 454 refuses a
+# configuration it writes itself in the run folder (Spectio gap); 455 SyntaxError in the pipeline's notebook;
+# 459 needs the author's license key.
+# Dry run (`r35/dry.py`, SLURM jobs 806080 and 806155, 2026-12-30): 13 rows pass with the values below. 609
+# passed only with pandas 2.3.3, which does not fix its cause; 1.5.3 needs an engine Python of 3.11 or older.
+# 608 fails (KeyError 'PATHOGEN' with the prepared config) and 615 fails (its kallisto index is not made).
+# A dry run builds no environment: no conda pin or package cache fix is checked.
+server:
+- 'Server at autopilot/integration #556 or later (parameters, stages, commit recorded)'
+- Compute profiles `ds-conda-r35-setuptools`, `-numpy`, `-python` (copies of ds-conda-el10, own CONDARC with that
+  one pin, empty conda prefix) and `ds-conda-r35-pkgs` (empty CONDA_PKGS_DIRS) [to be validated]
+- 'Compute profile `ds-conda-pins-el10` (copy of ds-conda-el10, own CONDARC with conda pins, empty conda prefix):
+  mikropml, SpikeFlow, VIPERA; the pins are in the mikropml row [to be validated]'
+- 'The Snakemake 9.16.1 engine environment with pandas 2.3.x (as for r31 row 505): GTFforge, bacterial-rnaseq-processing
+  [to be validated]'
+- R packages in that engine environment for benson1231, and git-lfs on the server PATH for 3t-seq (see the rows)
+  [to be validated]
+- 'Servers started with CONDA_PINNED_PACKAGES and a fresh conda prefix, one per pin: mirflowz, rna-seq-xengsort,
+  rna-seq-kallisto-sleuth, pod5_by_pore [to be validated]'
+- Server with KRAKEN2_USE_FTP=1 for species-quantification; rna-seq-pop needs its R environment rebuilt and checked
+  before the launch [to be validated]
+plan:
+- n: 601
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: AntonieV/NodeRAD
+  version: latest
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 4 --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  why: 'Red in round 27: ModuleNotFoundError pkg_resources when multiqc starts. Fix: conda pin `setuptools<81` through
+    this row''s compute profile. Was row 425.'
+  confidence: medium
+  red_key: snakemake/AntonieV/NodeRAD
+  environment: ds-conda-r35-setuptools
+- n: 602
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: pdishuck/GAVISUNK
+  version: v1.0.0
+  software: conda
+  directory: .
+  args: --sdm conda --cores 8 --configfile .test/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  why: 'Red in round 27: numpy.typing has no NDArray. Fix: conda pin `numpy>=1.21` through this row''s compute profile.
+    Was row 426.'
+  confidence: medium
+  red_key: snakemake/pdishuck/GAVISUNK
+  environment: ds-conda-r35-numpy
+- n: 603
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: sanjaynagi/AmpSeeker
+  version: v0.8.0
+  software: conda
+  directory: tests/snakemake
+  args: --sdm conda --cores 8 --configfile tests/snakemake/config/config_fastqmetadata.yaml
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  prepare:
+  - 'as the CI stagein, from the root of the run''s copy: bash resources/copy-resources-for-testing.sh (downloads
+    the AgamP4 genome from Ensembl Metazoa)'
+  - CI sets conda channel_priority flexible
+  why: 'Red in round 27: multi_qc TypeError on `None | type` (76 of 78 steps). Fix: conda pin `python>=3.10` through
+    this row''s compute profile; the link to the Python version is inferred [to be validated]. Was row 436.'
+  confidence: low
+  red_key: snakemake/sanjaynagi/AmpSeeker
+  environment: ds-conda-r35-python
+- n: 604
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: leightonpayne/mmseqs-cluster
+  version: v0.0.1
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  engine_version: 9.16.1
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  why: 'Red in round 27: peppy missing, then KeyError seqkit_rmdup in the test configuration. Fix: peppy in the
+    engine''s path and the missing key as a launch value. Was row 432.'
+  confidence: medium
+  red_key: snakemake/leightonpayne/mmseqs-cluster
+  engine_packages:
+  - peppy
+  - eido
+  config:
+    seqkit_rmdup:
+      threads: 1
+- n: 605
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: youcef-benmohammed/rnaseq.analysis
+  version: ad0683f6
+  software: conda
+  directory: .test
+  args: --sdm conda
+  engine_version: 9.27.2
+  default_mem_mib: 8192
+  driver_timeout_s: 43200
+  set_resources:
+    star_index:
+      mem_mib: 8000
+    star_align:
+      mem_mib: 8000
+  why: 'Red in round 30: the deseq2 environment could not be created (SafetyError on r-bh from the shared conda
+    package cache, then a failed post-link script). Fix: an own, empty CONDA_PKGS_DIRS under /scratch/tweber; the
+    post-link script downloads data and may fail again [to be validated]. Was row 458.'
+  confidence: medium
+  red_key: snakemake/youcef-benmohammed/rnaseq.analysis
+  environment: ds-conda-r35-pkgs
+- n: 606
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: SchlossLab/mikropml-snakemake-workflow
+  version: v1.3.0
+  confidence: high
+  red_key: snakemake/SchlossLab/mikropml-snakemake-workflow
+  software: conda
+  environment: ds-conda-pins-el10
+  directory: .
+  args: --sdm conda --cores 2 --all-temp --configfile config/test.yaml
+  default_mem_mib: 8192
+  prepare:
+  - "SERVER (shared with the other ds-conda-pins-el10 rows): a compute profile ds-conda-pins-el10, a copy of ds-conda-el10\
+    \ with env CONDARC=$DATA/condarc-pins. The file holds `default_channels: [https://conda.anaconda.org/conda-forge]`\
+    \ (Spectio writes none when CONDARC is set, api \xA75.6) and `pinned_packages: [\"fastqc<0.13\", \"clarabel>=0.10\"\
+    , \"gofasta<2\", \"r-schtools==0.4.0\"]`. Use an empty conda prefix for this profile, else the environments\
+    \ already built from the same files are reused [to be validated]"
+  - Check with `conda env create --dry-run` that the pins are honoured by the server conda [to be validated]
+  why: 'Cause: run_ml inner_join on incompatible column types (workflow/scripts/train_ml.R:25). Wildcards come from
+    schtools::get_wildcards_tbl (:21): r-schtools 0.4.0 casts seed to numeric (R/snakemake.R), 0.4.1 no longer does.
+    workflow/envs/mikropml.yml:18 allows >=0.4.0. Fix: conda pin r-schtools==0.4.0 (on conda-forge). Confidence
+    high. Was row 523 of r32.'
+- n: 607
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: DavideBrex/SpikeFlow
+  version: v1.3.2
+  confidence: medium
+  red_key: snakemake/DavideBrex/SpikeFlow
+  software: conda
+  environment: ds-conda-pins-el10
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  prepare:
+  - 'SERVER: the ds-conda-pins-el10 profile of the mikropml row'
+  why: 'Cause: fastqc 0.13.0 "unrecognized arguments: -o"; workflow/envs/qc.yaml:6 leaves fastqc unpinned and bioconda
+    has 0.13.0 above 0.12.1. Never tried: conda pin fastqc<0.13. Confidence medium. Was row 525 of r32.'
+- n: 608
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: PathoGenOmics-Lab/VIPERA
+  version: v1.3.1
+  confidence: medium
+  red_key: snakemake/PathoGenOmics-Lab/VIPERA
+  software: conda
+  environment: ds-conda-pins-el10
+  directory: .
+  args: --snakefile .test/Snakefile --configfile $DATA/vipera/config.yaml --sdm conda --cores 2 --keep-going --notemp
+  prepare:
+  - 'write $DATA/vipera/config.yaml: config/config.yaml, then overridden by the keys of .test/targets.yaml (OUTPUT_NAME:
+    test among them)'
+  - 'SERVER: the ds-conda-pins-el10 profile of the mikropml row'
+  why: 'Cause: (1) freyja demix "unrecognized solver setting max_threads": workflow/envs/freyja.yaml:5 pins only
+    freyja==2.0.1 and Clarabel has that setting from 0.10.0; (2) pangolin_report "gofasta: unknown shorthand flag
+    t": workflow/envs/pangolin.yaml:5 pins only pangolin==4.3.1, which calls `gofasta sam toMultiAlign -t`; gofasta
+    1.2.x has -t, 2.0.0 is the newer release. Fix: conda pins clarabel>=0.10 and gofasta<2 [to be validated]. Confidence
+    medium. Was row 526 of r32.'
+- n: 609
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/dna-seq-gatk-variant-calling
+  version: v2.1.1
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/dna-seq-gatk-variant-calling
+  software: conda
+  engine_version: 9.16.1
+  directory: .test
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  engine_packages:
+  - pandas==1.5.3
+  why: 'Cause (run_01MAWM9KE37NRE27P7JA8TA4WG): `read_table() got an unexpected keyword argument ''squeeze''`. It
+    is in engine-side code, get_contigs (workflow/rules/common.smk:41-44), so the engine''s pandas decides, not
+    a rule environment. Fix: pandas below 2 in the engine environment, keeping 9.16.1. pandas 1.5.3 needs an engine
+    Python of 3.11 or older [to be validated]. Confidence medium. Was row 528 of r32.'
+- n: 610
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/species-quantification
+  version: v1.0.0
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/species-quantification
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  driver_timeout_s: 86400
+  params:
+    dbtype: --use-ftp --download-library protozoa
+  set_resources:
+    kraken2_build:
+      mem_mib: 64000
+      time_min: 720
+  why: 'Cause (run_01MAVVHNGF30NSQ4MPR05PQE37): kraken2_build, rsync from NCBI fails with `error in socket IO` (workflow/rules/abundances.smk:2-20).
+    Fix: server with KRAKEN2_USE_FTP=1, which kraken2 2.1.1 keeps (scripts/kraken2-build lines 78 and 185) and which
+    also covers --download-taxonomy; params dbtype adds --use-ftp to the library download. wget comes from the server
+    wrapper (#252). Variable reaching the job, and FTP from a compute node, are [to be validated]. Confidence medium.
+    Was row 531 of r32.'
+- n: 611
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-seq-xengsort
+  version: v1.2.0
+  confidence: medium
+  red_key: snakemake/snakemake-workflows/rna-seq-xengsort
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2
+  default_mem_mib: 8192
+  set_resources:
+    xengsort_index:
+      mem_mib: 32000
+  why: 'Cause (run_01MAVXNDJMGX5WZ70V0WGM069R and the red row): xengsort 2.2.2 writes none of the declared `-sites`
+    outputs (workflow/rules/xengsort.smk, xengsort_classify_*). The pin is loose, workflow/envs/xengsort.yaml `xengsort=2.2`,
+    and bioconda also has 2.2.0 and 2.2.1. Fix: server with CONDA_PINNED_PACKAGES="xengsort 2.2.0" and a fresh conda
+    prefix. That 2.2.0 writes the sites files is [to be validated]. Confidence medium. Was row 532 of r32.'
+- n: 612
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: zavolanlab/mirflowz
+  version: v0.10.0
+  confidence: medium
+  red_key: snakemake/zavolanlab/mirflowz
+  software: conda
+  directory: test
+  args: --snakefile workflow/Snakefile --configfile test/config.yaml --sdm conda --cores 2
+  default_mem_mib: 8192
+  set_resources:
+    create_per_run_ascii_pileups:
+      mem_mib: 20480
+    filter_by_indels:
+      mem_mib: 19456
+    generate_segemehl_index_genome:
+      mem_mib: 65536
+      time_min: 360
+    generate_segemehl_index_transcriptome:
+      mem_mib: 13312
+      time_min: 360
+    map_genome_oligomap:
+      mem_mib: 64512
+      time_min: 360
+    map_genome_segemehl:
+      mem_mib: 64512
+      time_min: 720
+    map_transcriptome_oligomap:
+      mem_mib: 13312
+      time_min: 360
+    map_transcriptome_segemehl:
+      mem_mib: 13312
+      time_min: 720
+    remove_inferiors:
+      mem_mib: 19456
+  why: 'Cause (round 14, row 13): merge_tables.R stops on `"pri-mir_counts_" is not a valid option`. The script
+    declares --prefix as store_true with type character (workflow/scripts/merge_tables.R:55-62) and workflow/envs/r.yaml
+    leaves r-optparse unpinned. Fix: server started with CONDA_PINNED_PACKAGES="r-optparse 1.7.*" and a fresh conda
+    prefix. That an older optparse accepts this declaration is [to be validated]. --no-hooks and --rerun-incomplete
+    are removed because the driver cannot map them. Confidence medium. Was row 533 of r32.'
+- n: 613
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: snakemake-workflows/rna-seq-kallisto-sleuth
+  version: v4.1.1
+  confidence: low
+  red_key: snakemake/snakemake-workflows/rna-seq-kallisto-sleuth
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --all-temp
+  default_mem_mib: 8192
+  why: 'Cause (run_01MA8ZCV4E6SP07CCEBPBJFFB0): goatools_go_enrichment fails on a statsmodels import. workflow/envs/goatools.yaml
+    pins goatools 1.6.4 and matplotlib 3 only. Fix: server with CONDA_PINNED_PACKAGES="scipy <1.16" and a fresh
+    conda prefix. That the import error is the statsmodels and newer scipy mismatch is [to be validated]; read the
+    log first. Confidence low. Was row 540 of r32.'
+- n: 614
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: tbooth/pod5_by_pore
+  version: 1c5f7ef9fa96637e20083686c5624e9164c4c7f4
+  confidence: low
+  red_key: snakemake/tbooth/pod5_by_pore
+  software: conda
+  engine_version: 9.27.2
+  directory: .
+  args: --configfile tests/integration.yaml
+  default_mem_mib: 8192
+  why: 'Cause (run_01MAH86K2MEGZZDR7910E1R805): pip dependency conflict while building workflow/envs/pod5.yaml,
+    which pins neither python nor pod5. Fix: a server of its own with CONDA_PINNED_PACKAGES="python 3.12.*" and
+    a fresh conda prefix. That a too new Python causes the conflict is [to be validated]. Confidence low. Was row
+    541 of r32.'
+- n: 615
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  engine_version: 9.16.1
+  location: benson1231/snakemake-rnaseq
+  version: v1.4.0
+  confidence: low
+  red_key: snakemake/benson1231/snakemake-rnaseq
+  software: conda
+  directory: workflow
+  args: --sdm conda --cores 2 --configfile .test/config/config.yaml
+  default_mem_mib: 16384
+  params:
+    references_dir: $DATA/benson1231/references
+  prepare:
+  - '$DATA/benson1231/references: transcriptome.idx made with kallisto 0.46.2 (the pinned version) from the Ensembl
+    113 human cDNA, transcripts_to_genes.txt, and transcript_annotations_113.csv and gene_annotations_113.csv made
+    with workflow/scripts/parse_gtf.R in workflow/envs/ref.yaml, as workflow/rules/ref.smk does [to be validated]'
+  - 'SERVER: edger.smk and gsea.smk have no conda environment, so the 9.16.1 engine environment the jobs use needs
+    R with edgeR, tximport, tidyverse, readxl, openxlsx, flextable, ComplexHeatmap, EnhancedVolcano, RColorBrewer,
+    magrittr, reshape2, clusterProfiler, enrichplot, cowplot, DOSE, biomaRt, ReactomePA, pathview (scripts/edger.R,
+    gsea.R) [to be validated]'
+  why: 'Cause: MissingInputException in run_kallisto: workflow/Snakefile:32-37 never includes rules/ref.smk, so
+    nothing builds transcriptome.idx. Fix: references made beforehand under $DATA (references_dir is a config key)
+    and the R packages on the engine side. gsea.R uses online services. Confidence low. Was row 542 of r32.'
+- n: 616
+  wave: 35
+  kind: pipeline
+  engine: snakemake
+  location: sanjaynagi/rna-seq-pop
+  version: v2.4.0
+  confidence: low
+  red_key: snakemake/sanjaynagi/rna-seq-pop
+  software: conda
+  directory: .test
+  args: --sdm conda --cores 2 --configfile .test/config/config_paired_end.yaml
+  default_mem_mib: 8192
+  prepare:
+  - use a fresh conda prefix and build the environments where bioconductor.org is reachable; then, in the diffexp
+    environment, run Rscript -e "library(GenomeInfoDb)" and read the post-link messages [to be validated]
+  why: 'Cause (run_01MABB3QW9SQAA7J8TWM5GA10Q): `package ''GenomeInfoDb'' could not be loaded` in the R environment
+    (workflow/envs/diffexp.yaml: r-base 4.0.3, deseq2 1.30.1). Likely, not verified: the post-link download of bioconductor-genomeinfodbdata
+    failed. Fix, never tried: rebuild that environment with network and check it before launch. Confidence low.
+    Was row 544 of r32.'

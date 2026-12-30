@@ -1718,3 +1718,25 @@ Causes of the reds:
 **Not launched.** 459 `BDB-Genomics/bdb-atacseq` asks for a license key from its author. It was not worked around.
 
 Round 30 greens: NF 103, SMK 89
+
+### Round 35 results
+
+!!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · lot G3-R31-SMK · `r35/plan.yaml` · nothing was launched"
+    Older runs recorded, the second tries planned and dry-run, and the cluster server updated. Starting a launch driver waits for the answer to inbox #292, so no round 35 row was run and no green was gained. No pipeline code was changed.
+
+**Older runs.** 446 `snakemake-reference-genomes` failed, 258 `PathogenPhyloFlow` reached its time limit and 452 `R-ODAF` failed. All three are in `history.jsonl` and `r35/older-runs.jsonl`.
+
+**Plan** (`r35/plan.yaml`, 16 rows). Five second tries (rows 425, 426, 432, 436 and 458, one named fix each) and the 11 rows of round 32 that need a server change. The rows left out are named in the file, with the reason.
+
+**Dry run only** (`snakemake -n` in SLURM jobs):
+
+- 13 rows pass with the plan's values.
+- 609 `dna-seq-gatk-variant-calling` passed only with pandas 2.3.3, which does not fix its cause. The planned pandas 1.5.3 needs an older engine Python and was not tried.
+- 608 `VIPERA` fails on a missing key `PATHOGEN`; 615 `benson1231/snakemake-rnaseq` fails because its index is not made.
+- A dry run builds no environment. The conda pins and the separate package cache are not checked, and their compute profiles were not created.
+
+**Server updated** with no live run: the three wheels built from this branch (it has #556), and `nf-spectio` rebuilt on `login1` against Nextflow 26.10.4. The Snakemake logger module comes with the `spectio` wheel. A database snapshot (`db-snapshots/spectio-20261230-preupdate.db`, mode 600) and the former environment (`r35/venv-before`) are kept for a rollback. The server answers, and a past run's record now carries `params` and `not_recorded`. **Not checked:** no run was started on the new version, so neither engine bridge is verified and the two small greens per engine were not relaunched.
+
+**Completeness.** Round 35 has no new green, so `greens.py --complete` has nothing to report.
+
+Round 35 greens: NF 103, SMK 89

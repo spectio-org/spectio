@@ -1,0 +1,15 @@
+lots:
+  - id: G3-R35-LAUNCH
+    status: proposed
+    proposed_by: G3-R31-SMK
+    track: T1
+    goal: G3
+    brief: lots/g3-r35-launch.md
+    route: sonnet
+    needs: [cluster, thomas]
+    depends_on: [G3-R31-SMK]
+    exit_check: |-
+      test -s tests/pipelines/real/r35/results.jsonl && grep -q "Round 35 launch greens: $(python3 tests/pipelines/real/greens.py)" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py
+    max_usd: 6
+    max_turns: 150
+    writes: [tests/pipelines/real/r35/**, tests/pipelines/real/history.jsonl, docs/progress/T1-corpus.md, docs/reviews/inbox.md, .autopilot/queue.d/G3-R35-LAUNCH.yaml]
