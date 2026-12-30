@@ -1658,3 +1658,31 @@ Causes of the reds:
 **Left running from round 28.** 39, 244 and 258 had not ended. Round 29 records them. They are not counted.
 
 Round 27 greens: NF 90, SMK 75
+
+### Round 29 results
+
+!!! info "2026-12-29 → 30 · `login1`, partition `htc-el10`, account `datasci` · Nextflow 26.04.9 and 25.10.4 · rows of `r29/plan.yaml`, driver `rounds/drive_plan.py`, at most 7 runs counting round 28's"
+    The Nextflow rows round 26 left. It stopped launching once Nextflow reached 100 (`STOP` file). Every try (22) is in `tests/pipelines/real/r29/results.jsonl`. No pipeline code was changed. Files under `/scratch/tweber`: 9,002,153 before, 9,044,349 near the end (limit 14 million). About three and a quarter hours.
+
+**Green (13):** `nf-core/hgtseq` (second try), `nf-core/circdna` (second try), `EBI-Metagenomics/raw-reads-analysis-pipeline` (second try), `phac-nml/fetchdatairidanext`, `qbic-pipelines/rnadeseq` (one task, the DESeq2 report), `qbic-pipelines/createpanelofnormals`, `nf-core/viralintegration`, `sanger-tol/curationpretext`, `nf-core/hicar` (the pipeline ignored one failed step, `CIRCOS_PREPARE`, and says it completed with errors), `sanger-tol/blobtoolkit`, `sanger-tol/sequencecomposition`, `sanger-tol/metagenomeassembly` and `rki-mf1/omnifluss`. Each was checked in the run's own log.
+
+**Fixes of the second tries** (launch values only): 343, our own samplesheet with the columns `input1`, `input2` (the upstream test sheet now has other columns); 366, the required `samplesheet` parameter with the repository's test reads; 342, a 4 h limit per job. Rows 342 and 356 asked for 3 or 4 days per job, so SLURM never started them before the maintenance of 1 January; both runs were cancelled and relaunched. After the first launches, the driver's `nfcore_custom.config` also capped jobs at 12 h.
+
+**What the greens show** (server database, read-only). All 13 record the exact commit. 11 show every task in a stage (not `fetchdatairidanext`, not `rnadeseq`). None records the parameters used: the server was not updated (see below).
+
+Causes of the reds:
+
+- **Cluster:** 349 `ensembldownload`, the genome download job ended in `NODE_FAIL`, as on the first try.
+- **Network:** 347 `busco`, `busco-data.ezlab.org` did not answer, from `login1` or from the Mac, so the lineage could not be fetched beforehand.
+- **Pipeline, needs a change upstream:** 356 `tick_surveillance`, `bin/install_R_packages.R` is not executable in the repository (exit 126).
+- **Our launch values:** 354 `mva`, `--organism` is also required. 364 `genomeassembly`, a job asked for more memory than a node has.
+
+**Spectio gaps seen.** Cancelling a run left 19 pending SLURM jobs after its head had ended (356). A run whose jobs cannot start before a reservation waits with no warning. The image pre-pull asked `docker.io` for images of a row that set `apptainer.registry = 'quay.io'` (343) [to be validated].
+
+**Server not updated.** The update to #556 needs a moment with no active run, and there was none. It is still to do.
+
+**Left running.** 367 `EBI-Metagenomics/mgnifams` (`run_01MB25GKG8S2XC79XFMGVPT05Z`) and, from round 28, 258 `PathogenPhyloFlow` (`run_01MB1D8GPK4HZT9NSSRFVSKEFN`). Neither is counted. From round 28, 39 `cut_and_run` failed and 244 `bwa-gatk-fasttree-smkwf` reached the driver's time limit.
+
+**Not launched.** 345, 346, 353, 355, 357, 360, 362, 368 and 369.
+
+Round 29 greens: NF 103, SMK 75
