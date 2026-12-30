@@ -2440,3 +2440,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Nothing admitted, reordered or rejected.
 - **Why.** No lot ran since 06:30. Four lots are already ready outside the current run's `--only` list, so more lots would only wait with them.
 - **Where.** `docs/reviews/steering-2026-12-30-0800.md`, inbox #292 and #293.
+
+## 2026-12-30 — Steering 08:55: round 35 joins the launches that wait for Thomas (assumed: steering)
+
+- **Decided.** G3-R35-LAUNCH is admitted, after G3-R32-LAUNCH and G4-R31-RUN, and needs Thomas's line in the inbox like them. The first launch lot to run checks the updated server with two small known pipelines per engine before its own rows.
+- **Why.** Its 13 rows that pass the dry run are the next Snakemake candidates after round 32. The server was updated this morning and no run has started on it.
+- **Where.** `docs/reviews/steering-2026-12-30-0855.md`, `.autopilot/queue.yaml`, inbox #292 and #293.

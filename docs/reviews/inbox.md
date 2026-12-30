@@ -3574,6 +3574,7 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **To open the lots:** add a list line `board chosen:` followed by `G3-R32-LAUNCH`, and a second one with `G4-R31-RUN` for the off-catalog round, which starts its runs the same way. The line opens the queue only; it does not change what the auto mode check allows.
 - **Steering, 2026-12-30 06:30:** both lots wait for you. This is a permission, so nothing is assumed. Lot G3-R31-SMK goes on without the round launches: older runs, dry runs, server update.
 - **Round 35 (lot G3-R31-SMK, 2026-12-30):** `r35/plan.yaml` (16 rows, lot G3-R35-LAUNCH) waits for the same answer. The cluster server is updated to the #556 code; no run was started on it.
+- **Steering, 2026-12-30 08:55:** G3-R35-LAUNCH is in the queue, after the two others. It needs its own list line, `board chosen:` followed by `G3-R35-LAUNCH`. Since the server's new version has not run anything yet, whichever launch lot comes first starts two small known pipelines per engine before its own rows.
 - **State:** open (waiting for you).
 
 ### #293 · Four lots are ready, but the current run may not take them (steer, 2026-12-30)
@@ -3581,4 +3582,5 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **What:** the autopilot run started at 06:01 has `--only G3-R32-RUN,G3-R31-SMK`. The first lot is replaced and waits for you (#292); the second starts after 08:24. Four lots that need no cluster are ready outside that list: G4-ROOT-RESOURCES, G4-UNREAD-SCHEMA, G3-AGREEMENT-UNJUDGED-2 and G3-R34-PLAN ($17 at most in all).
 - **Options:** (a) once G3-R31-SMK is done, start a run without `--only`; (b) leave them for later.
 - **Recommendation:** (a), with one slot as now: `tools/autopilot/run.sh --auto --weekly 12 --slots 1`. Not applied: the list was set when the run was started, and a steer does not start or change a run.
+- **Update (steer, 2026-12-30 08:55):** G3-R31-SMK is done, so the current run has nothing left that it may take without your answer to #292. Option (a) can be done now: put a `STOP` file or end the run, then start the new one.
 - **State:** open (waiting for you).
