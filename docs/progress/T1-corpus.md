@@ -1722,11 +1722,11 @@ Round 30 greens: NF 103, SMK 89
 ### Round 32 results
 
 !!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 and 9.16.1 · rows of `r32/plan.yaml` and `r35/plan.yaml`, driver `rounds/drive_plan.py`, at most 10 live runs · server at #556"
-    The launches of rounds 32 and 35, allowed by Thomas on 2026-12-30 (inbox #292). 27 rows had passed the dry run; 26 have ended or been given up, 3 are still running. Every try is in `r32/results.jsonl` and `r35/results.jsonl`. No pipeline code was changed.
+    The launches of rounds 32 and 35, allowed by Thomas on 2026-12-30 (inbox #292). Tried again rows included, every one has ended but `mikropml`. Every try is in `r32/results.jsonl` and `r35/results.jsonl`. No pipeline code was changed.
 
-**Green (12), every step done in Snakemake's log:** `Javannio/aedes-variant-calling`, `altintasali/GTFforge`, `MPUSP/snakemake-bacterial-rnaseq-processing`, `niekwit/smallRNA-seq` (84 steps; before, one rule only), `snakemake-workflows/cyrcular-calling`, `isaacvock/PROseq_etal`, `logsdon-lab/Snakemake-NucFlag`, `milesroberts-123/snake-mk`, `leightonpayne/mmseqs-cluster`, `tbooth/pod5_by_pore`, `snakemake-workflows/rna-seq-xengsort`, `sanjaynagi/rna-seq-pop`.
+**Green (13), every step done in Snakemake's log:** `Javannio/aedes-variant-calling`, `altintasali/GTFforge`, `MPUSP/snakemake-bacterial-rnaseq-processing`, `niekwit/smallRNA-seq` (84 steps; before, one rule only), `snakemake-workflows/cyrcular-calling`, `isaacvock/PROseq_etal`, `logsdon-lab/Snakemake-NucFlag`, `milesroberts-123/snake-mk`, `leightonpayne/mmseqs-cluster`, `tbooth/pod5_by_pore`, `snakemake-workflows/rna-seq-xengsort`, `sanjaynagi/rna-seq-pop`, `DavideBrex/SpikeFlow`.
 
-**What the greens show.** These are the first greens on the updated server. All 12 record the parameters used, the exact commit and the graph. 8 record everything. The other 4 (`aedes-variant-calling`, `NucFlag`, `snake-mk`, `pod5_by_pore`) have only "All steps": nothing in the pipeline groups its rules.
+**What the greens show.** These are the first greens on the updated server. The first 12 record the parameters used, the exact commit and the graph. 8 record everything. The other 4 (`aedes-variant-calling`, `NucFlag`, `snake-mk`, `pod5_by_pore`) have only "All steps": nothing in the pipeline groups its rules.
 
 **Nextflow control.** `phac-nml/gasnomenclature` succeeded first without its parameters: the server still used the copy of `nf-spectio` unpacked on 8 December, because the plugin's version had not changed. With that copy set aside, a second run records them. Fixed in #557.
 
@@ -1736,19 +1736,23 @@ Round 30 greens: NF 103, SMK 89
 - Configurations prepared outside the pipeline were sent as launch values: Spectio refuses a config file outside the pipeline.
 - Memory: `PROseq_etal` and `aedes-variant-calling` (`fastp`), `xengsort` (its own rules asked for 493 MB).
 - Conda versions set by compute profile, each with its own environment folder: `xengsort` 2.2.0, Python 3.12 for `pod5_by_pore`.
+- `SpikeFlow`: 32 GB by default, then `deeptools` below 4, whose version 4 refuses the pipeline's BED file.
 - `rna-seq-pop`: its landing page copied into `.test`, as the pipeline's own CI does.
 
 Causes of the reds:
 
 - **Environment:** `GAVISUNK`, `AmpSeeker` and `NodeRAD`, the version that would fix them conflicts with the environment file; `rnaseq.analysis`, a post-link script fails.
-- **Pipeline or tool version:** `dna-seq-mtb` (`varlociraptor` refuses the formula), `mikropml` (`find_feature_importance`), `tucca-rna-seq` (design formula), `WeavePop` (`repeat_modeler`), `RDscan` (a wrapper's `TypeError`).
-- **Cause not found:** `species-quantification` (`kraken2_build`, empty log), `mirflowz`, `RiboSnake` (a sample sheet missing in the jobs).
+- **Pipeline or tool version:** `dna-seq-mtb` (`varlociraptor` refuses the formula), `tucca-rna-seq` (design formula), `WeavePop` (`repeat_modeler`), `RDscan` (a wrapper's `TypeError`).
+- **Pipeline script:** `mirflowz`, 57 of 60 steps: `merge_tables.R` refuses its own options, as in round 14.
+- **Memory:** `mikropml`, `find_feature_importance` was killed. A try with 40 GB was still running at 13:50.
+- **Late tries:** `rna-seq-kallisto-sleuth`, `goatools_go_enrichment` and `diffexp_datavzrd` failed again with an older `pandas`; `3t-seq`, its Snakefile needs the Python package `rich`, absent from the engine's environment.
+- **Cause not found:** `species-quantification` (`kraken2_build`, empty log), `RiboSnake` (a sample sheet missing in the jobs).
 
 **Spectio gaps seen.** A partial configuration was refused although Snakemake completes it (fixed in #557). A dry run outside Spectio does not check Spectio's own launch rules: 5 rows passed it and were then refused.
 
-**Still running at 11:35:** `SpikeFlow`, `rna-seq-kallisto-sleuth` (both second tries) and `3t-seq`. Not counted.
+**Files under `/scratch/tweber`:** 14,388,666 at about 11:45, above the limit of 14 million. No new launch before a clean-up.
 
-Round 32 greens: NF 103, SMK 101
+Round 32 greens: NF 103, SMK 102
 
 ### Round 35 results
 
