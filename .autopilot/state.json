@@ -1,6 +1,6 @@
 {
   "pipeline_version": 1,
-  "updated_at": "2026-12-30T07:30:33Z",
+  "updated_at": "2026-12-30T07:50:31Z",
   "current_wave": "W5",
   "steps": {
     "F1": {
@@ -3051,10 +3051,10 @@
     },
     "G3-R31-SMK": {
       "wave": "queue",
-      "status": "running",
+      "status": "done",
       "attempts": 0,
       "started_at": "2026-12-30T07:30:33Z",
-      "finished_at": null,
+      "finished_at": "2026-12-30T07:50:31Z",
       "outputs": [],
       "notes": ""
     }
