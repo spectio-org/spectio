@@ -2434,3 +2434,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-R32-RUN is replaced by G3-R32-LAUNCH, on the same branch. It and G4-R31-RUN now need Thomas's line in the inbox. G3-R31-SMK keeps the older runs, the dry runs of its second tries and the server update; its exit check asks for the plan of round 35, not for results.
 - **Why.** The auto mode check refused the start of round 32's drivers. Another lot sending the same kind of command would be a way around that refusal, and a retry only fails again.
 - **Where.** `docs/reviews/steering-2026-12-30-0630.md`, `.autopilot/queue.yaml`, inbox #292.
+
+## 2026-12-30 — Steering 08:00: queue unchanged (assumed: steering)
+
+- **Decided.** Nothing admitted, reordered or rejected.
+- **Why.** No lot ran since 06:30. Four lots are already ready outside the current run's `--only` list, so more lots would only wait with them.
+- **Where.** `docs/reviews/steering-2026-12-30-0800.md`, inbox #292 and #293.
