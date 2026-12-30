@@ -2422,3 +2422,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Why.** After RQ-3 no Nextflow green was complete: only the values set at launch were recorded. Its own event, so that a dropped one loses neither the stage freeze nor the graph. All-or-nothing would lose every parameter of an nf-core run whose `genomes` map is large.
 - **Left.** Defaults set only in an included module's file; the DAG of nf-core/raredisease and nf-core/viralmetagenome, too large for one event.
 - **Where.** api §7 and §14.1, ui-spec §4.4.
+
+## 2026-12-30 — Steering 05:55: the last cluster window goes to Snakemake second tries first (assumed: steering)
+
+- **Decided.** Order before the maintenance: G3-R32-RUN, G4-R31-RUN, G3-R31-SMK (its results are round 35). G3-ENV-9161 and G3-R33-PLAN are rejected. Two new product lots: G4-ROOT-RESOURCES and G4-UNREAD-SCHEMA.
+- **Why.** Nextflow reached its 100 whole pipelines (103); Snakemake is at 89, and no run may start after 31 December, 12:00. The environment was built by hand in round 28, and more Nextflow greens move no goal.
+- **Where.** `docs/reviews/steering-2026-12-30-0555.md`, `.autopilot/queue.yaml`, inbox #276.
