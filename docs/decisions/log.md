@@ -2428,3 +2428,9 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** Order before the maintenance: G3-R32-RUN, G4-R31-RUN, G3-R31-SMK (its results are round 35). G3-ENV-9161 and G3-R33-PLAN are rejected. Two new product lots: G4-ROOT-RESOURCES and G4-UNREAD-SCHEMA.
 - **Why.** Nextflow reached its 100 whole pipelines (103); Snakemake is at 89, and no run may start after 31 December, 12:00. The environment was built by hand in round 28, and more Nextflow greens move no goal.
 - **Where.** `docs/reviews/steering-2026-12-30-0555.md`, `.autopilot/queue.yaml`, inbox #276.
+
+## 2026-12-30 — Steering 06:30: the round launches wait for Thomas (assumed: steering)
+
+- **Decided.** G3-R32-RUN is replaced by G3-R32-LAUNCH, on the same branch. It and G4-R31-RUN now need Thomas's line in the inbox. G3-R31-SMK keeps the older runs, the dry runs of its second tries and the server update; its exit check asks for the plan of round 35, not for results.
+- **Why.** The auto mode check refused the start of round 32's drivers. Another lot sending the same kind of command would be a way around that refusal, and a retry only fails again.
+- **Where.** `docs/reviews/steering-2026-12-30-0630.md`, `.autopilot/queue.yaml`, inbox #292.

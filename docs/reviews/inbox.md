@@ -3564,8 +3564,13 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Yours:** #289 (two red checks), deployment (#281, #283).
 - **State:** assumed, applied.
 
-### #292 · Lot G3-R32-RUN blocked after two failed attempts (autopilot driver, 2026-12-30)
+### #292 · May the autopilot start the launch drivers on `login1`? Round 32 is ready and was refused (lot G3-R32-RUN, 2026-12-30)
 
-- **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -s tests/pipelines/real/r32/results.jsonl && grep -q '### Round 32 results' docs/progress/T1-corpus.md && grep -q "Round 32 greens: $(python3 tests/pipelines/real/greens.py)" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261230T052328Z-G3-R32-RUN.check.log)
-- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
-- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
+- **What:** 14 Snakemake pipelines pass their dry run. The auto mode check refused the command that copies `drive.sh` to `login1` and starts two detached `drive_plan.py` drivers there ("Destructive or Unwanted Actions"). Nothing was started. The driver then tried the lot again, which stopped at the same point, and paused the track T1.
+- **What the command does:** it launches rows 521, 522, 524, 527, 529, 530, 534 to 539, 543 and 545 as Spectio runs in your name, at most 10 live runs in all, under `/scratch/tweber` only. No restart, nothing cancelled or deleted. The exact command is in this entry on the branch `lot/G3-R32-RUN`.
+- **Time:** the last launch before the maintenance is 31 December, 12:00. After that, 7 January.
+- **Options:** (a) you allow it: a permission rule for this command, or you start it yourself in a session; (b) it waits for 7 January.
+- **Recommendation:** (a) if you can answer before the morning of 31 December, else (b). Snakemake is at 89 for a target of 100, and these 14 rows are the ones closest to ready.
+- **To open the lots:** add a list line `board chosen:` followed by `G3-R32-LAUNCH`, and a second one with `G4-R31-RUN` for the off-catalog round, which starts its runs the same way. The line opens the queue only; it does not change what the auto mode check allows.
+- **Steering, 2026-12-30 06:30:** both lots wait for you. This is a permission, so nothing is assumed. Lot G3-R31-SMK goes on without the round launches: older runs, dry runs, server update.
+- **State:** open (waiting for you).
