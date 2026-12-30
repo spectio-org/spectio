@@ -3563,3 +3563,9 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Seen on the in-page demo and a headless browser, not in a deployment.** A deployment adds to the list of #281: enabling a user with real sign-in, then signing in again and registering the runner again.
 - **Yours:** #289 (two red checks), deployment (#281, #283).
 - **State:** assumed, applied.
+
+### #292 · Lot G3-R32-RUN blocked after two failed attempts (autopilot driver, 2026-12-30)
+
+- **What:** the lot failed its shell checks twice: FAIL exit_check: 'test -s tests/pipelines/real/r32/results.jsonl && grep -q '### Round 32 results' docs/progress/T1-corpus.md && grep -q "Round 32 greens: $(python3 tests/pipelines/real/greens.py)" docs/progress/T1-corpus.md && uv run -q --no-project --with pyyaml python3 tools/docs/check.py' exited 1 (full output: /Users/tweber/Gits/workspaces/spectio-workspace/wt/autopilot-driver/.autopilot/runs/20261230T052328Z-G3-R32-RUN.check.log)
+- **Options:** (a) fix the brief or the exit_check and set the lot back to pending; (b) drop the lot.
+- **Recommendation:** (a). **Assumed:** parked as blocked, the run goes on with the other lots.
