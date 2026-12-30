@@ -3,7 +3,7 @@
 # causes and from the files of each pipeline at its revision, read with `gh api`. No pipeline repository
 # changes: only launch values, own inputs, and engine-side settings and packages.
 # Order of work for the run lot: the `server:` list, then each row's `prepare`, then launch. Rows are
-# ordered surest and shortest first. The run waits for the end of the maintenance (2027-01-07).
+# ordered surest and shortest first. Run on 2026-12-30, before the maintenance, without a server restart (lot G3-R32-RUN).
 # Commands marked [to be validated] were not tried. $DATA = a folder under /scratch/tweber/spectio-t1/r32.
 server:
 - >-
@@ -42,6 +42,7 @@ plan:
   - >-
     cp $CHECKOUT/test/ref/tiny.fa $DATA/aedes/ && bwa index $DATA/aedes/tiny.fa && samtools faidx $DATA/aedes/tiny.fa
     (bwa 0.7.17, samtools 1.19, as .github/workflows/ci.yml:31-32 does) [to be validated]
+  - samtools dict -o $DATA/aedes/tiny.dict $DATA/aedes/tiny.fa
   why: >-
     Cause: MissingInputException in align_and_markdup: the BWA index files (workflow/Snakefile:30) are
     not committed and no rule builds them; upstream CI runs `bwa index` first (ci.yml:31). Fix: index
@@ -59,10 +60,8 @@ plan:
   software: conda
   directory: .
   args: --sdm conda --cores 2 --configfile config/test.yaml
-  prepare:
-  - >-
-    SERVER: the 9.16.1 engine environment must have pandas 2.3.x (`pip show pandas`), as for r31 row 505
-    [to be validated]
+  engine_packages:
+  - pandas==2.3.3
   why: >-
     Cause: TypeError at samples.smk:110. workflow/rules/common/samples.smk:30 turns NaN into None, but
     the frame rebuilt from those rows gets NaN back with pandas 3 (string inference), so an empty gtf/bam
@@ -107,8 +106,8 @@ plan:
   software: conda
   directory: .test
   args: --sdm conda --cores 2 --configfile .test/config/config.yml
-  prepare:
-  - 'SERVER: the 9.16.1 engine environment must have pandas 2.3.x, as for r31 row 505 [to be validated]'
+  engine_packages:
+  - pandas==2.3.3
   why: >-
     Cause: merge_counts NotImplementedError after 57 of 62 jobs. The rule environment already pins pandas
     2.3.2 (workflow/envs/quantify_biotypes.yml:7), so the recorded "pin pandas upstream" is not the fix;
@@ -384,6 +383,7 @@ plan:
   wave: 32
   kind: pipeline
   engine: snakemake
+  engine_version: 9.16.1
   location: boulardlab/3t-seq
   version: v2.0.0
   confidence: low
@@ -392,7 +392,7 @@ plan:
   environment: ds-apptainer-el10
   directory: .tests/integration
   args: >-
-    --sdm apptainer --cores 2 --configfile configs/local-references.yaml --snakefile ../../workflow/Snakefile
+    --sdm apptainer --cores 2 --configfile .tests/integration/configs/local-references.yaml --snakefile workflow/Snakefile
   params:
     tRNA_quantification:
       method: standard
@@ -576,6 +576,8 @@ plan:
   directory: .tests
   args: --sdm conda --cores 2
   default_mem_mib: 8192
+  engine_packages:
+  - peppy
   params:
     database:
       kraken-db: https://raw.githubusercontent.com/IKIM-Essen/RiboSnake/v0.11.0/.tests/resources/small_db.tgz

@@ -1719,6 +1719,37 @@ Causes of the reds:
 
 Round 30 greens: NF 103, SMK 89
 
+### Round 32 results
+
+!!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 and 9.16.1 · rows of `r32/plan.yaml` and `r35/plan.yaml`, driver `rounds/drive_plan.py`, at most 10 live runs · server at #556"
+    The launches of rounds 32 and 35, allowed by Thomas on 2026-12-30 (inbox #292). 27 rows had passed the dry run; 26 have ended or been given up, 3 are still running. Every try is in `r32/results.jsonl` and `r35/results.jsonl`. No pipeline code was changed.
+
+**Green (12), every step done in Snakemake's log:** `Javannio/aedes-variant-calling`, `altintasali/GTFforge`, `MPUSP/snakemake-bacterial-rnaseq-processing`, `niekwit/smallRNA-seq` (84 steps; before, one rule only), `snakemake-workflows/cyrcular-calling`, `isaacvock/PROseq_etal`, `logsdon-lab/Snakemake-NucFlag`, `milesroberts-123/snake-mk`, `leightonpayne/mmseqs-cluster`, `tbooth/pod5_by_pore`, `snakemake-workflows/rna-seq-xengsort`, `sanjaynagi/rna-seq-pop`.
+
+**What the greens show.** These are the first greens on the updated server. All 12 record the parameters used, the exact commit and the graph. 8 record everything. The other 4 (`aedes-variant-calling`, `NucFlag`, `snake-mk`, `pod5_by_pore`) have only "All steps": nothing in the pipeline groups its rules.
+
+**Nextflow control.** `phac-nml/gasnomenclature` succeeded first without its parameters: the server still used the copy of `nf-spectio` unpacked on 8 December, because the plugin's version had not changed. With that copy set aside, a second run records them. Fixed in #557.
+
+**Fixes between tries** (launch values, engine and compute settings only):
+
+- The first launches used an older version of the plan, and 7 rows failed at start-up. The plan is corrected here.
+- Configurations prepared outside the pipeline were sent as launch values: Spectio refuses a config file outside the pipeline.
+- Memory: `PROseq_etal` and `aedes-variant-calling` (`fastp`), `xengsort` (its own rules asked for 493 MB).
+- Conda versions set by compute profile, each with its own environment folder: `xengsort` 2.2.0, Python 3.12 for `pod5_by_pore`.
+- `rna-seq-pop`: its landing page copied into `.test`, as the pipeline's own CI does.
+
+Causes of the reds:
+
+- **Environment:** `GAVISUNK`, `AmpSeeker` and `NodeRAD`, the version that would fix them conflicts with the environment file; `rnaseq.analysis`, a post-link script fails.
+- **Pipeline or tool version:** `dna-seq-mtb` (`varlociraptor` refuses the formula), `mikropml` (`find_feature_importance`), `tucca-rna-seq` (design formula), `WeavePop` (`repeat_modeler`), `RDscan` (a wrapper's `TypeError`).
+- **Cause not found:** `species-quantification` (`kraken2_build`, empty log), `mirflowz`, `RiboSnake` (a sample sheet missing in the jobs).
+
+**Spectio gaps seen.** A partial configuration was refused although Snakemake completes it (fixed in #557). A dry run outside Spectio does not check Spectio's own launch rules: 5 rows passed it and were then refused.
+
+**Still running at 11:35:** `SpikeFlow`, `rna-seq-kallisto-sleuth` (both second tries) and `3t-seq`. Not counted.
+
+Round 32 greens: NF 103, SMK 101
+
 ### Round 35 results
 
 !!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · lot G3-R31-SMK · `r35/plan.yaml` · nothing was launched"

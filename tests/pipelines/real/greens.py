@@ -25,7 +25,6 @@ optitype pdb2pqr phantompeakqualtools seq2hla stardist thermorawfileparser tmali
 viralconsensus""".split()
 ONE_RULE = {
     "snakemake/snakemake-workflows/dna-seq-short-read-circle-map",
-    "snakemake/niekwit/smallRNA-seq",
     "snakemake/IKIM-Essen/RiboSnake",
     "snakemake/zavolanlab/mirflowz",
 }
