@@ -153,13 +153,13 @@ def _load(root: Path, path: Path) -> dict[str, Any] | None:
     return value
 
 
-def _update(config: dict[Any, Any], over: Mapping[Any, Any]) -> None:
+def update_config(config: dict[Any, Any], over: Mapping[Any, Any]) -> None:
     """Snakemake's `update_config` (`utils.py:612-640`, 9.27.1): maps merge key by key."""
     for key, value in over.items():
         if isinstance(value, Mapping):
             old = config.get(key)
             new: dict[Any, Any] = old if isinstance(old, dict) else {}
-            _update(new, value)
+            update_config(new, value)
             config[key] = new
         else:
             config[key] = value
@@ -194,16 +194,16 @@ def _default_profile_sets_config(root: Path, base: Path, main: Path) -> bool:
     return False
 
 
-def merge(
+def configured(
     root: Path,
     main_script: str | None,
     workdir: str | None,
     given: list[tuple[Path, Path, str]],
-) -> dict[str, Any]:
-    """The content of `params_resolved` from the files: the pipeline's `configfile:` directives,
-    then the command line's `--configfile` files (`given`: the directory each must lie in, the
-    file, its origin), on top of them as Snakemake applies them. Raises NotKnown, Unsafe or
-    OSError."""
+) -> tuple[dict[str, Any], dict[str, str]]:
+    """Snakemake's `config` from the files, and each given key's origin: the pipeline's
+    `configfile:` directives, then the command line's `--configfile` files (`given`: the
+    directory each must lie in, the file, its origin), on top of them as Snakemake applies them.
+    Raises NotKnown, Unsafe or OSError."""
     root = Path(os.path.realpath(root))
     base = root / workdir if workdir else root
     if main_script is not None:
@@ -222,16 +222,27 @@ def merge(
         found = _load(Path(os.path.realpath(confine)), path)
         if found is None:
             raise NotKnown(f"{path.name} is not there")
-        _update(over, found)
+        update_config(over, found)
         origins.update(dict.fromkeys(map(str, found), origin))
     config: dict[str, Any] = {}
     for name in _directives(main):
         found = _load(root, base / name)
         if found is not None:
-            _update(config, found)
+            update_config(config, found)
         elif not given:
             raise NotKnown(f"{name} is not there")
-    _update(config, over)
+    update_config(config, over)
+    return config, origins
+
+
+def merge(
+    root: Path,
+    main_script: str | None,
+    workdir: str | None,
+    given: list[tuple[Path, Path, str]],
+) -> dict[str, Any]:
+    """The content of `params_resolved`: `configured`, masked and capped."""
+    config, origins = configured(root, main_script, workdir, given)
     values = masked(json.loads(json.dumps(config, default=str), parse_constant=str))
     content = {"source": "files", "values": values, "origins": origins}
     if len(json.dumps(content, ensure_ascii=False).encode()) > MAX_BYTES:

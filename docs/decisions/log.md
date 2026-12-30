@@ -2451,3 +2451,8 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 
 - **Decided.** The plugin is now 0.0.2, and a test without Java fails when its sources change without a new version ([architecture §13.8](../specs/architecture-plugins-and-packaging.md#138-runs-started-from-a-terminal)). A copy is still never replaced in place. The wheels stay 0.0.1.
 - **Why.** An upgraded server kept the plugin copy of an earlier build under the same version and recorded no parameters.
+
+## 2026-12-30: a Snakemake launch is checked against the merged config
+
+- **Decided.** Spectio validates the configuration Snakemake will see (files and launch values merged, schema defaults filled), and refuses no missing property when it cannot know it ([api §5.12](../specs/api-and-data-model.md)). The stored parameters do not change. Nextflow is unchanged.
+- **Why.** Partial parameters that the engine would complete were refused: "'wald' is a required property".
