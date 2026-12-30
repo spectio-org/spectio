@@ -30,7 +30,7 @@ steps:
     expect_exit: 0
   - pause: 1.5
   - comment: "2. the runner's wheel carries both bridges; the server's wheel carries the screens"
-  - run: "unzip -Z1 dist/spectio-0.0.1-py3-none-any.whl | grep -E '_bridges/(nf-spectio-0.0.1/classes/META-INF/MANIFEST|snakemake)'"
+  - run: "unzip -Z1 dist/spectio-0.0.1-py3-none-any.whl | grep -E '_bridges/(nf-spectio-0.0.2/classes/META-INF/MANIFEST|snakemake)'"
   - run: "unzip -Z1 dist/spectio_server-0.0.1-py3-none-any.whl | grep -E 'spectio_server/web/' | head -n 4"
   - pause: 2.0
   - clear: true

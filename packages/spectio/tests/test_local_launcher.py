@@ -19,6 +19,7 @@ import pytest
 
 from spectio.config import EngineOpts, Settings
 from spectio.runner import loop as loop_mod
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio.runner.local import LocalLauncher, read_head_exit
 from spectio.runner.loop import RunnerLoop, _read_tail, ended_failure, engine_output_tail
 from spectio.runner.observed import ObservedRun
@@ -68,7 +69,7 @@ def runs_root(home: Path, login: Callable[..., None], monkeypatch: pytest.Monkey
     """A runs root, a nf-spectio copy to unpack, and a login PATH with the usual tools."""
     root = home / "runs"
     root.mkdir(mode=0o700)
-    bridges = home / "bridges" / "nf-spectio-0.0.1"
+    bridges = home / "bridges" / NF_SPECTIO_DIR
     bridges.mkdir(parents=True)
     monkeypatch.setenv("SPECTIO_BRIDGES_DIR", str(bridges.parent))
     monkeypatch.setenv("NXF_HOME", str(home / ".nextflow"))

@@ -21,6 +21,8 @@ from typing import Any
 import pytest
 from sqlalchemy import Connection, Engine, insert, select
 
+from spectio.config import NF_SPECTIO_VERSION
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio.runner.observed import ObservedRun
 from spectio.runner.rundir import RUN_ID as RUN_ID_RE
 from spectio.runner.spool import read_spool
@@ -196,7 +198,7 @@ def test_happy_local_spool_validates(nf_run: Path, writer: tuple[Engine, Writer]
     assert len({ev.id for ev in events}) == len(events)
     assert {ev.run for ev in events} == {RUN_ID}
     assert {ev.launch for ev in events} == {1}
-    assert {ev.producer for ev in events} == {"nf-spectio/0.0.1"}
+    assert {ev.producer for ev in events} == {f"nf-spectio/{NF_SPECTIO_VERSION}"}
     assert all(len(line.encode()) <= MAX_LINE_BYTES for line in lines)
     types = Counter(ev.type for ev in events)
     assert types["nextflow.onFlowCreate"] == 1
@@ -396,7 +398,7 @@ def test_engine_error_message_is_sent(nextflow: str, tmp_path: Path) -> None:
 def test_requires_the_floor(tmp_path: Path, nextflow: str) -> None:
     """architecture §13.4: Nextflow 25.04 is the floor, in the plugin's `requires`."""
     build(nextflow, str(tmp_path))
-    manifest = (tmp_path / "nf-spectio-0.0.1" / "classes" / "META-INF" / "MANIFEST.MF").read_text()
+    manifest = (tmp_path / NF_SPECTIO_DIR / "classes" / "META-INF" / "MANIFEST.MF").read_text()
     assert "Plugin-Requires: >=25.04.0" in manifest.splitlines()
 
 
@@ -420,7 +422,7 @@ def run_writer(
 ) -> subprocess.CompletedProcess[str]:
     jar = build(nextflow, "--classpath")
     build(nextflow, str(tmp_path / "plugin"))
-    classes = tmp_path / "plugin" / "nf-spectio-0.0.1" / "classes"
+    classes = tmp_path / "plugin" / NF_SPECTIO_DIR / "classes"
     cmd = ["java", "-cp", f"{jar}:{classes}", "groovy.ui.GroovyMain", "-e", script]
     if ulimit_kb:  # bash's `ulimit -f` counts 1024-byte blocks; the JVM ignores SIGXFSZ (EFBIG)
         cmd = ["bash", "-c", f'ulimit -f {ulimit_kb} && exec "$@"', "bash", *cmd]
@@ -599,7 +601,7 @@ def test_params_event_of_a_run(nextflow: str, tmp_path: Path) -> None:
         "SPECTIO_LAUNCH_N": "1",
         "SPECTIO_SPOOL_DIR": str(tmp_path / ".spectio" / "events"),
     }
-    cmd = [nextflow, "-q", "run", "main.nf", "-plugins", "nf-spectio@0.0.1"]
+    cmd = [nextflow, "-q", "run", "main.nf", "-plugins", f"nf-spectio@{NF_SPECTIO_VERSION}"]
     cmd += ["-params-file", "p.yaml", "--cli", "from-cli", "--apiKey", "planted-cli"]
     done = subprocess.run(cmd, cwd=tmp_path, env=env, capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stdout + done.stderr
@@ -799,7 +801,7 @@ def test_terminal_run_writes_pointer(nextflow: str, tmp_home: Path, tmp_path: Pa
     assert data["engine_version"] == next(
         ev.data["nextflow"] for ev in batch.events if ev.type == "nextflow.onFlowCreate"
     )
-    assert data["bridge_version"] == "0.0.1" and data["pid"] > 1
+    assert data["bridge_version"] == NF_SPECTIO_VERSION and data["pid"] > 1
     ObservedRun.model_validate(data)
 
 
@@ -931,7 +933,7 @@ def test_module_target_from_the_command_line(nextflow: str, tmp_path: Path) -> N
     (empty_dir / ".module-info").write_text("")
     jar = build(nextflow, "--classpath")
     build(nextflow, str(tmp_path / "plugin"))
-    classes = tmp_path / "plugin" / "nf-spectio-0.0.1" / "classes"
+    classes = tmp_path / "plugin" / NF_SPECTIO_DIR / "classes"
     out = subprocess.run(
         ["java", "-cp", f"{jar}:{classes}", "groovy.ui.GroovyMain", "-e", TARGET_SCRIPT,  # noqa: S607
          str(pinned_dir), str(meta_dir), str(MODULE), str(empty_dir)],
@@ -982,7 +984,7 @@ def test_local_module_run_reports_its_target(nextflow: str, tmp_path: Path) -> N
         "SPECTIO_LAUNCH_N": "1",
         "SPECTIO_SPOOL_DIR": str(launch / ".spectio" / "events"),
     }
-    argv = [nextflow, "module", "run", str(MODULE), "-plugins", "nf-spectio@0.0.1"]
+    argv = [nextflow, "module", "run", str(MODULE), "-plugins", f"nf-spectio@{NF_SPECTIO_VERSION}"]
     proc = subprocess.run(
         [*argv, "-params-file", "params.json"],
         cwd=launch, env=env, capture_output=True, text=True, timeout=600, check=False,

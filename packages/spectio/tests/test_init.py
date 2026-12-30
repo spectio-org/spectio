@@ -19,6 +19,7 @@ from typer.testing import CliRunner
 from spectio import config
 from spectio.cli.main import app
 from spectio.config import Settings, config_path, image_cache_dir, software_cache_dir
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio_server.store.db import DB_FILE, open_db
 from spectio_server.store.schema import environments, principals, projects, runners
 
@@ -379,18 +380,18 @@ def test_init_unpacks_nf_spectio(
 ) -> None:
     """architecture §13.8, The plugin copy: init unpacks the bundled nf-spectio, idempotently."""
     bridges = tmp_path / "bridges"
-    (bridges / "nf-spectio-0.0.1" / "classes").mkdir(parents=True)
-    (bridges / "nf-spectio-0.0.1" / "classes" / "x.class").write_text("v1")
+    (bridges / NF_SPECTIO_DIR / "classes").mkdir(parents=True)
+    (bridges / NF_SPECTIO_DIR / "classes" / "x.class").write_text("v1")
     monkeypatch.setenv("SPECTIO_BRIDGES_DIR", str(bridges))
     monkeypatch.setenv("NXF_HOME", str(home / "nxf"))
     assert init().exit_code == 0
-    copy = home / "nxf" / "plugins" / "nf-spectio-0.0.1"
+    copy = home / "nxf" / "plugins" / NF_SPECTIO_DIR
     assert (copy / "classes" / "x.class").read_text() == "v1"
     before = sorted((p.relative_to(copy), p.stat().st_mtime_ns) for p in copy.rglob("*"))
-    (bridges / "nf-spectio-0.0.1" / "classes" / "x.class").write_text("v2")
+    (bridges / NF_SPECTIO_DIR / "classes" / "x.class").write_text("v2")
     assert init().exit_code == 0
     assert sorted((p.relative_to(copy), p.stat().st_mtime_ns) for p in copy.rglob("*")) == before
-    assert sorted(p.name for p in copy.parent.iterdir()) == ["nf-spectio-0.0.1"]
+    assert sorted(p.name for p in copy.parent.iterdir()) == [NF_SPECTIO_DIR]
 
 
 def test_init_without_bridges_warns(

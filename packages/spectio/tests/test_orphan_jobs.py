@@ -11,6 +11,9 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_headscript import make_spec, run_head, stub_engine
 
+from spectio.config import NF_SPECTIO_VERSION
+from spectio.runner.engines import NF_SPECTIO_DIR
+
 JOBS = [("101", "{dir}"), ("102", "{dir}/work"), ("103", "/elsewhere")]
 
 
@@ -18,9 +21,11 @@ JOBS = [("101", "{dir}"), ("102", "{dir}/work"), ("103", "/elsewhere")]
 def bridges(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """The bridge directory as the Task 6 and Task 7 builds leave it (test_headscript's)."""
     root = tmp_path / "bridges"
-    meta = root / "nf-spectio-0.0.1" / "classes" / "META-INF"
+    meta = root / NF_SPECTIO_DIR / "classes" / "META-INF"
     meta.mkdir(parents=True)
-    (meta / "MANIFEST.MF").write_text("Plugin-Id: nf-spectio\nPlugin-Version: 0.0.1\n")
+    (meta / "MANIFEST.MF").write_text(
+        f"Plugin-Id: nf-spectio\nPlugin-Version: {NF_SPECTIO_VERSION}\n"
+    )
     logger = root / "snakemake_logger_plugin_spectio"
     logger.mkdir()
     (logger / "__init__.py").write_text("# the Task 7 logger\n")

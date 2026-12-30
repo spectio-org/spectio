@@ -15,7 +15,8 @@ import pytest
 
 from spectio.cli import doctor as doctor_cli
 from spectio.cli.doctor import run_doctor, uv_version
-from spectio.config import Settings, write_config
+from spectio.config import NF_SPECTIO_VERSION, Settings, write_config
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio.runner.rundir import runs_disk
 
 
@@ -144,7 +145,7 @@ def test_doctor_reports_fs_and_sqlite(
     assert line(lines, "sqlite").startswith("fail sqlite SQLite 3.45.0 lacks the WAL-reset fix")
 
 
-ONE_SHOT = "NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 nextflow run"
+ONE_SHOT = f"NXF_PLUGINS_DEFAULT=nf-spectio@{NF_SPECTIO_VERSION} nextflow run"
 
 
 @pytest.mark.parametrize(
@@ -153,11 +154,11 @@ ONE_SHOT = "NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 nextflow run"
         (None, None, False, "ok"),
         ("false", None, True, "warn"),
         ("nf-schema@2.7.2", None, True, "warn"),
-        ("nf-spectio@0.0.2", None, True, "warn"),
+        ("nf-spectio@0.0.1", None, True, "warn"),  # the version before an upgrade
         ("nf-spectio", None, True, "warn"),
-        (None, "plugins {\n  id 'nf-spectio@0.0.1'\n}\n", True, "warn"),
-        ("nf-schema@2.7.2,nf-spectio@0.0.1", None, False, "fail"),
-        ("nf-schema@2.7.2,nf-spectio@0.0.1", None, True, "ok"),
+        (None, f"plugins {{\n  id 'nf-spectio@{NF_SPECTIO_VERSION}'\n}}\n", True, "warn"),
+        (f"nf-schema@2.7.2,nf-spectio@{NF_SPECTIO_VERSION}", None, False, "fail"),
+        (f"nf-schema@2.7.2,nf-spectio@{NF_SPECTIO_VERSION}", None, True, "ok"),
         (None, "plugins { id 'nf-schema@2.7.2' }\n", False, "ok"),
     ],
 )
@@ -177,15 +178,16 @@ def test_doctor_nxf_plugins_default(
         monkeypatch.setenv("NXF_PLUGINS_DEFAULT", value)
     if nxf_config is not None:
         (nxf_home / "config").write_text(nxf_config)
+    (nxf_home / "plugins" / "nf-spectio-0.0.1").mkdir(mode=0o700)  # left by an older Spectio
     if copy:
-        (nxf_home / "plugins" / "nf-spectio-0.0.1").mkdir(mode=0o700)  # as unpacked
+        (nxf_home / "plugins" / NF_SPECTIO_DIR).mkdir(mode=0o700)  # as unpacked
     _, lines = doctor(capsys, configured(home, fakebin, executor="local"))
     found = line(lines, "nxf_plugins_default")
     assert found.split()[0] == expected, found
     if value is None and expected == "ok":
         assert ONE_SHOT in found  # the one-shot line for runs from a terminal
     if expected == "fail":
-        assert str(nxf_home / "plugins" / "nf-spectio-0.0.1") in found
+        assert str(nxf_home / "plugins" / NF_SPECTIO_DIR) in found
 
 
 def test_doctor_local_skips_sbatch(
@@ -253,10 +255,10 @@ def test_doctor_refuses_an_untrusted_copy(
 ) -> None:
     """CR-P3T09-R5-02: doctor checks the copy as the launcher does: a group-writable copy is a
     `fail` with the launcher's message."""
-    copy = home / ".nextflow" / "plugins" / "nf-spectio-0.0.1"
+    copy = home / ".nextflow" / "plugins" / NF_SPECTIO_DIR
     copy.mkdir(parents=True)
     copy.chmod(0o775)
-    monkeypatch.setenv("NXF_PLUGINS_DEFAULT", "nf-spectio@0.0.1")
+    monkeypatch.setenv("NXF_PLUGINS_DEFAULT", f"nf-spectio@{NF_SPECTIO_VERSION}")
     code, lines = doctor(capsys, configured(home, fakebin, executor="local"))
     found = line(lines, "nxf_plugins_default")
     assert code == 1 and found.startswith("fail") and "only you can write" in found, found

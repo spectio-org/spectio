@@ -35,7 +35,7 @@ replace:
   "{repo}/": ""
 steps:
   - comment: "1. a run started by hand: no Spectio command, only the bridge named in one variable"
-  - run: "cd proj && NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 nextflow -q run $WF -profile test,local --outdir results"
+  - run: "cd proj && NXF_PLUGINS_DEFAULT=nf-spectio@0.0.2 nextflow -q run $WF -profile test,local --outdir results"
     tail: 3
     expect_exit: 0
   - pause: 1.5

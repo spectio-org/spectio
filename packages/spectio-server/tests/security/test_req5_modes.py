@@ -20,7 +20,8 @@ import pytest
 from typer.testing import CliRunner
 
 from spectio.cli.main import app
-from spectio.config import Settings, UnsafeConfig
+from spectio.config import NF_SPECTIO_VERSION, Settings, UnsafeConfig
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio.runner.headscript import write_launch_files
 from spectio.runner.rundir import RunManifest, RunPaths, Workflow, make_run_dirs, write_run_manifest
 from spectio.runner.types import LaunchSpec
@@ -55,9 +56,11 @@ def init_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("TMPDIR", str(tmp))
     monkeypatch.setenv("NXF_HOME", str(tmp_path / "nxf"))  # nf-spectio, outside the roots
-    meta = tmp_path / "bridges" / "nf-spectio-0.0.1" / "classes" / "META-INF"
+    meta = tmp_path / "bridges" / NF_SPECTIO_DIR / "classes" / "META-INF"
     meta.mkdir(parents=True, exist_ok=True)  # as the Task 6 build leaves it
-    (meta / "MANIFEST.MF").write_text("Plugin-Id: nf-spectio\nPlugin-Version: 0.0.1\n")
+    (meta / "MANIFEST.MF").write_text(
+        f"Plugin-Id: nf-spectio\nPlugin-Version: {NF_SPECTIO_VERSION}\n"
+    )
     monkeypatch.setenv("SPECTIO_BRIDGES_DIR", str(tmp_path / "bridges"))
     (home / ".bash_profile").write_text(f"PATH={shlex.quote(str(tmp_path / 'empty'))}\n")
     result = CliRunner().invoke(app, ["init", "--local", "--port", str(free_port())], input="")
