@@ -217,7 +217,8 @@ def native_id(value: object) -> str | None:
 
 
 def log_kind(rel: PurePosixPath) -> Kind:
-    return "slurm_log" if rel.is_relative_to(SLURM_LOGS) else "rule_log"
+    """A SLURM job log is in `.snakemake/slurm_logs`, below the run's `workdir` if it has one."""
+    return "slurm_log" if f"/{SLURM_LOGS}/" in f"/{rel}" else "rule_log"
 
 
 # --- Roots ------------------------------------------------------------------------------------

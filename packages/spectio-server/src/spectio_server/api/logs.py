@@ -6,7 +6,8 @@ engine's run log: for Nextflow, `.spectio/nextflow.log`, where the head script p
 `NXF_LOG_FILE` (P1 Task 28), else `.nextflow.log` (a run launched before, or one from a terminal,
 `cli-observed`, which keeps its own); for Snakemake, the newest `.snakemake/log/*.log` last
 written between the run's creation and its head's exit (else the run's end; a terminal run with
-neither has none: CR-P3T30-05), in the directory the engine ran in: a
+neither has none: CR-P3T30-05), in the directory the engine ran in, below
+the launch's `workdir` when it has one: a
 Resume's lineage root's, which every run of the lineage shares (P1 Task 30, CR-P3T30-03). The
 launch directory is derived from the runs root and the run ID, never read from a row (dev-env
 §15.3 req. 10), and must be private. A run started from a terminal (`cli-observed`, P1 Task 25)
@@ -47,7 +48,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import PlainTextResponse, Response, StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import Connection, select
 from starlette.concurrency import run_in_threadpool
 
 from spectio.runner.observed import check_observed_launch_dir
@@ -55,7 +56,7 @@ from spectio_server import authz
 from spectio_server.api.problems import Problem, not_found
 from spectio_server.api.runs_read import read, run_row
 from spectio_server.api.taskfiles import HEADERS, in_pool
-from spectio_server.failure import dir_run_id
+from spectio_server.failure import dir_run_id, run_workdir
 from spectio_server.files.confine import (
     MAX_READ,
     TAIL,
@@ -107,7 +108,10 @@ class Follows:
 
 
 def _newest(
-    entries: Iterable[tuple[str, float | None]], since: datetime, until: datetime | None
+    logs_dir: PurePosixPath,
+    entries: Iterable[tuple[str, float | None]],
+    since: datetime,
+    until: datetime | None,
 ) -> PurePosixPath:
     """The run's own Snakemake log (CR-P3T30-03): of the regular files of `.snakemake/log`
     (name, mtime), the newest `*.log` last written between the run's creation and its head's
@@ -124,7 +128,14 @@ def _newest(
     ]
     if not logs:
         raise NotFound("no Snakemake log of this run yet")
-    return SMK_LOGS / max(logs)[1]
+    return logs_dir / max(logs)[1]
+
+
+def _smk_logs(conn: Connection, run_id: str) -> PurePosixPath:
+    """Where the run's Snakemake writes its logs, in its launch directory: below its `workdir`,
+    the level the engine runs in (`headscript._run_dir`)."""
+    workdir = run_workdir(conn, run_id)
+    return SMK_LOGS if workdir is None else workdir / SMK_LOGS
 
 
 def _until(row: Any) -> datetime | None:
@@ -188,15 +199,17 @@ def _launch_of(row: Any, source: str) -> str:
     return dir_run_id(row) if source not in HEAD_FILES and row.engine != "nextflow" else row.id
 
 
-def _read(runs_root: Path, row: Any, source: str) -> tuple[str, PurePosixPath, int]:
+def _read(
+    runs_root: Path, row: Any, source: str, smk_logs: PurePosixPath
+) -> tuple[str, PurePosixPath, int]:
     """The log's tail, its path in the launch directory and its size."""
     with _launch_root(runs_root, row, source) as launch:
         candidates = _candidates(row, source)
         if candidates is None:
             until = _until(row)
-            found = list_confined(launch, SMK_LOGS, MAX_SMK_LOGS)
+            found = list_confined(launch, smk_logs, MAX_SMK_LOGS)
             files = [(e.name, e.mtime) for e in found.entries if e.type == "file"]
-            candidates = [_newest(files, row.created_at, until)]
+            candidates = [_newest(smk_logs, files, row.created_at, until)]
         for i, rel in enumerate(candidates):
             try:
                 with open_confined(launch, rel) as f:
@@ -245,9 +258,11 @@ def _bytes(
     return data[:length], size
 
 
-def _runner_newest(request: Request, row: Any, source: str) -> PurePosixPath:
+def _runner_newest(
+    request: Request, row: Any, source: str, smk_logs: PurePosixPath
+) -> PurePosixPath:
     until = _until(row)
-    listing = _ask(request, row, source, "list", {"path": list(SMK_LOGS.parts), "cap": LIST_MAX})
+    listing = _ask(request, row, source, "list", {"path": list(smk_logs.parts), "cap": LIST_MAX})
     files = []
     for e in listing.get("entries", []):
         try:
@@ -257,13 +272,15 @@ def _runner_newest(request: Request, row: Any, source: str) -> PurePosixPath:
         except (KeyError, TypeError, ValueError, NotAllowed):
             continue
         files.append((name, mtime))
-    return _newest(files, row.created_at, until)
+    return _newest(smk_logs, files, row.created_at, until)
 
 
-def _runner_read(request: Request, row: Any, source: str) -> tuple[str, PurePosixPath, int]:
+def _runner_read(
+    request: Request, row: Any, source: str, smk_logs: PurePosixPath
+) -> tuple[str, PurePosixPath, int]:
     """`_read` through the runner: the tail, the file and where the tail ends in it."""
     try:
-        candidates = _candidates(row, source) or [_runner_newest(request, row, source)]
+        candidates = _candidates(row, source) or [_runner_newest(request, row, source, smk_logs)]
         for i, rel in enumerate(candidates):
             try:
                 start = 0
@@ -369,6 +386,7 @@ def run_log(
 ) -> Response:
     with read(request) as conn:
         row = run_row(conn, run_id)
+        smk_logs = _smk_logs(conn, run_id)
     runs_root = request.app.state.settings.runs_root
     follows: Follows = request.app.state.follows
     if follow and not follows.take():
@@ -377,10 +395,10 @@ def run_log(
         )
     try:
         if _central(request, row):
-            text, rel, size = _by_runner(lambda: _runner_read(request, row, source))
+            text, rel, size = _by_runner(lambda: _runner_read(request, row, source, smk_logs))
         else:
             text, rel, size = in_pool(
-                request, lambda: _read(runs_root, row, source), refused_missing=True
+                request, lambda: _read(runs_root, row, source, smk_logs), refused_missing=True
             )
     except BaseException:
         if follow:

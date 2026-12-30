@@ -26,7 +26,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, replace
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -53,12 +53,13 @@ from spectio_server.files.taskfiles import (
     AttemptFiles,
     Binary,
     attempt_dir,
+    log_kind,
     read_task_file,
     remote_log,
     run_root,
 )
 from spectio_server.projector.runs import TERMINAL as RUN_ENDED
-from spectio_server.store.schema import attempts, runs, tasks
+from spectio_server.store.schema import attempts, runner_commands, runs, tasks
 
 if TYPE_CHECKING:
     from spectio_server.depictio import Depictio
@@ -774,6 +775,32 @@ def _last_attempt() -> Any:
     return newest.scalar_subquery()
 
 
+def run_workdir(conn: Connection, run_id: str) -> PurePosixPath | None:
+    """The run's Snakemake `workdir`, from its `launch` command: the level of its launch
+    directory the engine runs in (`headscript._run_dir`), which its relative paths start from.
+    None without one."""
+    payload = conn.execute(
+        select(runner_commands.c.payload)
+        .where(runner_commands.c.run_id == run_id, runner_commands.c.kind == "launch")
+        .order_by(runner_commands.c.created_at)
+        .limit(1)
+    ).scalar()
+    value = payload.get("workdir") if isinstance(payload, dict) else None
+    try:
+        return safe_rel(value) if isinstance(value, str) else None
+    except NotAllowed:
+        return None
+
+
+def in_workdir(workdir: PurePosixPath | None, path: str) -> str:
+    """A recorded log path in the launch directory. A rule's `log:` is recorded as Snakemake
+    gives it, relative to the `workdir`; an absolute one was already made relative to the
+    launch directory."""
+    if workdir is None or PurePosixPath(path).is_relative_to(workdir):
+        return path
+    return str(workdir / path)
+
+
 def dir_run_id(row: Any) -> str:
     """The run whose launch and work directories its engine used: its lineage root for a
     Resume (P1 Task 30), else the run itself. Known limit of a Snakemake Resume
@@ -827,7 +854,8 @@ def build_failures(
             runs.c.origin,
         ).where(runs.c.id == run_id)
     ).one()
-    files = [_files(ctx.runs_root, dirs, engine, r) for r in rows]
+    workdir = run_workdir(conn, run_id)
+    files = [_files(ctx.runs_root, dirs, engine, r, workdir) for r in rows]
     if ctx.remote is not None and run.origin != "cli-observed" and rows:
         remote = ctx.remote(run_id, dirs)
         files = [replace(f, remote=remote) for f in files]
@@ -905,10 +933,13 @@ def _oom_message(engine: str, rule: str, scheduler: dict[str, Any], tail: str | 
     return f"Job {rule} was killed for using too much memory (SLURM OUT_OF_MEMORY)"
 
 
-def _files(runs_root: Path, dir_run: str, engine: str, r: Any) -> AttemptFiles:
-    logs = tuple(
-        (x["path"], x["kind"]) for x in r.logs or [] if isinstance(x, dict) and "path" in x
-    )
+def _files(
+    runs_root: Path, dir_run: str, engine: str, r: Any, workdir: PurePosixPath | None
+) -> AttemptFiles:
+    paths = [
+        in_workdir(workdir, x["path"]) for x in r.logs or [] if isinstance(x, dict) and "path" in x
+    ]
+    logs = tuple((p, log_kind(PurePosixPath(p))) for p in paths)
     return AttemptFiles(dir_run, engine, r.state, r.work_dir, r.native_id, logs, runs_root)
 
 

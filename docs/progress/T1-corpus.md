@@ -1754,6 +1754,17 @@ Causes of the reds:
 
 Round 32 greens: NF 103, SMK 102
 
+### Run pages read in a browser
+
+!!! info "2026-12-30, 21:30 · the corpus server on `login1`, updated to #560 · ten green runs per engine, every tab, headless browser"
+    All 998 runs are in the list. The 20 pages open, on every tab, without an error message.
+
+**Found:** on 7 of the 10 Snakemake pages the engine's log answered `404`. These runs have a `workdir` (`.test` for example): Snakemake runs there and writes its logs there, and Spectio looked only at the top of the launch directory. The logs of single jobs were shown as absent for the same reason, and a failed job had no log lines to show.
+
+**Fixed when the page is read**, so older runs gain it without a new launch: the engine's log, the jobs' logs, and the log lines of a failed job.
+
+**Not fixed:** a job's output files and its benchmark file, recorded relative to the same `workdir`.
+
 ### Round 35 results
 
 !!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · lot G3-R31-SMK · `r35/plan.yaml` · nothing was launched"
