@@ -4,7 +4,7 @@ becomes `POST /runs` with `workflow.workdir`, `workflow.params_file` and `workfl
 each a path inside the pipeline (a leading `.test` allowed), opened with no link on the way."""
 
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import pytest
@@ -16,8 +16,9 @@ from spectio.runner import loop, resume
 from spectio.runner.engines import EngineInfo
 from spectio.runner.loop import LaunchPayload
 from spectio.runner.rundir import make_run_dirs, read_run_manifest, run_paths
+from spectio_server.failure import benchmark, in_workdir, run_workdir
 from spectio_server.sink import StoreSink
-from spectio_server.store.schema import attempts, runs, tasks
+from spectio_server.store.schema import attempts, run_output_events, runs, tasks
 from spectio_server.store.writer import Writer
 
 from .test_launch import INSPECT, RUNS, RecordingLauncher, fields, prepared, refused
@@ -218,6 +219,9 @@ def failed_run(
     return run_id
 
 
+BENCH = "s\tmax_rss\tmean_load\n12.5\t10\t90\n"  # a Snakemake benchmark file
+
+
 def test_the_engine_log_is_read_in_the_workdir(
     authed_client: TestClient, tmp_path: Path, settings: Settings, writer: Writer
 ) -> None:
@@ -247,7 +251,12 @@ def test_a_jobs_logs_are_found_in_the_workdir(
     run_id = failed_run(authed_client, smk(tmp_path), settings, writer, workdir=".test")
     base = run_paths(settings.runs_root, run_id).launch_dir / ".test"
     slurm = ".snakemake/slurm_logs/rule_a/1.log"
-    for rel, text in (("logs/a.log", "rule text\n"), (slurm, "slurm text\n")):
+    for rel, text in (
+        ("logs/a.log", "rule text\n"),
+        (slurm, "slurm text\n"),
+        ("out/a.txt", "x"),
+        ("a.bench", BENCH),
+    ):
         (base / rel).parent.mkdir(parents=True, exist_ok=True)
         (base / rel).write_text(text)
     now = datetime.now(UTC)
@@ -262,21 +271,40 @@ def test_a_jobs_logs_are_found_in_the_workdir(
         c.execute(
             insert(attempts).values(
                 id="att_wd", task_id="task_wd", n=1, launch_n=1, state="failed", created_at=now,
+                outputs=["out/a.txt", "out/gone.txt", "<TBD>"], resources={"benchmark": "a.bench"},
                 logs=[
                     {"path": "logs/a.log", "kind": "rule_log"},
                     {"path": f".test/{slurm}", "kind": "rule_log"},  # as older servers kept it
                 ],
             )
         )  # fmt: skip
+        c.execute(
+            insert(run_output_events).values(
+                id="out_wd", created_at=now, run_id=run_id, path="out/gone.txt",
+                kind="temp_removed", at=now,
+            )
+        )  # fmt: skip
 
     writer.submit(job).result()
-    listed = authed_client.get("/api/v1/tasks/task_wd/attempts/1/files").json()["files"]
+    answer = authed_client.get("/api/v1/tasks/task_wd/attempts/1/files").json()
+    listed = answer["files"]
+    assert [(o["path"], o["state"]) for o in answer["outputs"]] == [
+        (".test/out/a.txt", "present"),
+        (".test/out/gone.txt", "temp_removed"),
+        ("<TBD>", "tbd"),
+    ]
     assert [(f["name"], f["kind"], f["state"]) for f in listed] == [
         (".test/logs/a.log", "rule_log", "present"),
         (f".test/{slurm}", "slurm_log", "present"),
     ]
     (failed_job,) = authed_client.get(f"{RUNS}/{run_id}").json()["failures"]
     assert failed_job["log_tail"] == "slurm text"
+    with writer.engine.connect() as conn:
+        ctx = authed_client.app.state  # type: ignore[attr-defined]
+        assert run_workdir(conn, run_id) == PurePosixPath(".test")
+        assert in_workdir(PurePosixPath(".test"), "a.bench") == ".test/a.bench"
+    measured = benchmark(ctx.settings.runs_root, run_id, ".test/a.bench")
+    assert measured is not None and measured["realtime_s"] == 12.5
 
 
 def test_resume_keeps_the_test_fields(

@@ -113,7 +113,7 @@ def load_attempt(conn: Connection, task_id: str, n: int, runs_root: Path) -> Att
         row.native_id,
         logs,
         runs_root,
-        tuple(p for p in row.outputs or [] if isinstance(p, str))
+        tuple(in_workdir(workdir, p) for p in row.outputs or [] if isinstance(p, str))
         if row.engine == "snakemake"
         else None,
         recorded_root(row.launch_dir, row.origin),
@@ -137,17 +137,22 @@ def _marks(request: Request, task_id: str, paths: tuple[str, ...]) -> dict[str, 
     {kind: when} (P1 Task 34)."""
     found: dict[str, dict[str, Any]] = {}
     with read(request) as conn:
+        run_id = conn.execute(select(tasks.c.run_id).where(tasks.c.id == task_id)).scalar()
+        workdir = run_workdir(conn, str(run_id))
+        recorded = set(paths)  # as recorded: from the launch directory, or from the workdir
+        if workdir is not None:
+            recorded |= {p.removeprefix(f"{workdir}/") for p in paths}
         rows = conn.execute(
             select(run_output_events.c.path, run_output_events.c.kind, run_output_events.c.at)
             .join(tasks, tasks.c.run_id == run_output_events.c.run_id)
             .where(
                 tasks.c.id == task_id,
                 run_output_events.c.kind.in_(("temp_removed", "protected")),
-                run_output_events.c.path.in_(paths),
+                run_output_events.c.path.in_(recorded),
             )
         )
         for path, kind, at in rows:
-            found.setdefault(path, {})[kind] = at
+            found.setdefault(in_workdir(workdir, path), {})[kind] = at
     return found
 
 

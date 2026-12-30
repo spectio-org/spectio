@@ -29,8 +29,10 @@ from spectio_server.failure import (
     Accounting,
     benchmark,
     dir_run_id,
+    in_workdir,
     on_slurm,
     read_cache,
+    run_workdir,
 )
 from spectio_server.files.pool import READ_TIMEOUT_S, FilePool, Stalled
 from spectio_server.projector.runs import TERMINAL
@@ -197,8 +199,9 @@ class Filler:
             .where(attempt_metrics.c.run_id == run_id, attempt_metrics.c.source.is_(None))
         )
         with self.writer.engine.connect() as conn:
+            workdir = run_workdir(conn, run_id)
             found = [
-                (r.id, path)
+                (r.id, in_workdir(workdir, path))
                 for r in conn.execute(query)
                 if isinstance(path := (r.resources or {}).get("benchmark"), str)
             ]

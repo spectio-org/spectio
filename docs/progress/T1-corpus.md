@@ -1761,9 +1761,9 @@ Round 32 greens: NF 103, SMK 102
 
 **Found:** on 7 of the 10 Snakemake pages the engine's log answered `404`. These runs have a `workdir` (`.test` for example): Snakemake runs there and writes its logs there, and Spectio looked only at the top of the launch directory. The logs of single jobs were shown as absent for the same reason, and a failed job had no log lines to show.
 
-**Fixed when the page is read**, so older runs gain it without a new launch: the engine's log, the jobs' logs, and the log lines of a failed job.
+**Fixed when the page is read**, so older runs gain it without a new launch: the engine's log, the jobs' logs, the log lines of a failed job, a job's output files and its benchmark file.
 
-**Not fixed:** a job's output files and its benchmark file, recorded relative to the same `workdir`.
+**Controls on the updated server:** `phac-nml/gasnomenclature` (10 of 10 tasks) and `milesroberts-123/snake-mk` both succeeded.
 
 ### Round 35 results
 
