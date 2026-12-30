@@ -24,11 +24,11 @@ If `~/.spectio` does not exist, the bridge writes nothing and says nothing. The 
 Name the bridge in one variable, in front of your usual command:
 
 ```console
-$ NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 nextflow run <pipeline> …
+$ NXF_PLUGINS_DEFAULT=nf-spectio@0.0.2 nextflow run <pipeline> …
 ```
 
 - Nextflow merges that list with the plugins the pipeline declares, so an nf-core pipeline keeps its own. Never use `-plugins`, and never a `plugins` block in a config file: each replaces a list.
-- **The plugin directory must exist.** `spectio init` unpacks it from the wheel into `$NXF_PLUGINS_DIR`, by default `$NXF_HOME/plugins`, and prints where. With wheels built from a checkout, in a fresh demo home, it printed `nf-spectio in ~/.nextflow/plugins/nf-spectio-0.0.1`, and the run above then wrote its pointer. What Nextflow does when the variable names a version with no directory and no registry release is **[to be validated]**.
+- **The plugin directory must exist.** `spectio init` unpacks it from the wheel into `$NXF_PLUGINS_DIR`, by default `$NXF_HOME/plugins`, and prints where. With wheels built from a checkout, in a fresh demo home, it printed `nf-spectio in ~/.nextflow/plugins/nf-spectio-0.0.2`, and the run above then wrote its pointer. What Nextflow does when the variable names a version with no directory and no registry release is **[to be validated]**.
 - An `export` in your shell profile loads the bridge into every later run. It is opt-in; a helper that offers it (`spectio login`) comes later.
 - On Seqera Platform, the same variable goes in the head job of the compute environment ([Seqera, HPC compute environments](https://docs.seqera.io/platform-cloud/compute-envs/hpc)). How Platform's launch command treats it is **[to be validated]** with a real launch.
 

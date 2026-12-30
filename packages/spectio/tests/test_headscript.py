@@ -6,6 +6,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -20,6 +21,7 @@ from typing import Literal
 import pytest
 
 from spectio import loginshell
+from spectio.config import NF_SPECTIO_VERSION
 from spectio.environments import (
     ConfigLayer,
     DefaultResources,
@@ -30,6 +32,7 @@ from spectio.environments import (
 )
 from spectio.runner import headscript
 from spectio.runner.engines import (
+    NF_SPECTIO_DIR,
     EngineMissing,
     EngineTooOld,
     check_engine,
@@ -127,9 +130,11 @@ def exported(spec: LaunchSpec) -> dict[str, str]:
 def bridges(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """A bridges directory as the Task 6 and Task 7 builds leave it: `$SPECTIO_BRIDGES_DIR`."""
     root = tmp_path / "bridges"
-    meta = root / "nf-spectio-0.0.1" / "classes" / "META-INF"
+    meta = root / NF_SPECTIO_DIR / "classes" / "META-INF"
     meta.mkdir(parents=True)
-    (meta / "MANIFEST.MF").write_text("Plugin-Id: nf-spectio\nPlugin-Version: 0.0.1\n")
+    (meta / "MANIFEST.MF").write_text(
+        f"Plugin-Id: nf-spectio\nPlugin-Version: {NF_SPECTIO_VERSION}\n"
+    )
     logger = root / "snakemake_logger_plugin_spectio"
     logger.mkdir()
     (logger / "__init__.py").write_text("# the Task 7 logger\n")
@@ -177,7 +182,7 @@ def test_head_script_nextflow_args(home: Path, bridges: Path) -> None:
     assert args[-1] == "-resume"
     assert "-plugins" not in args
     env = exported(spec)
-    assert env["NXF_PLUGINS_DEFAULT"] == "nf-spectio@0.0.1"
+    assert env["NXF_PLUGINS_DEFAULT"] == f"nf-spectio@{NF_SPECTIO_VERSION}"
     assert env["NXF_OPTS"] == "-Xmx1g"
     assert env["SPECTIO_RUN_ID"] == RUN_ID and env["SPECTIO_LAUNCH_N"] == "1"
     assert env["SPECTIO_SPOOL_DIR"] == str(spectio_dir / "events")
@@ -231,7 +236,7 @@ def test_engine_finds_the_unpacked_nf_spectio(
     assert run_head(spec).returncode == 0
     plugins = Path(exported(spec)["NXF_PLUGINS_DIR"])
     assert plugins == home / "server-nxf" / "plugins"
-    assert (plugins / "nf-spectio-0.0.1" / "classes" / "META-INF" / "MANIFEST.MF").is_file()
+    assert (plugins / NF_SPECTIO_DIR / "classes" / "META-INF" / "MANIFEST.MF").is_file()
 
 
 def test_nextflow_config_on_slurm(home: Path, bridges: Path) -> None:
@@ -1226,7 +1231,7 @@ def test_engine_version_check_stops_after_one_retry(
 def test_unpack_is_idempotent(home: Path, bridges: Path) -> None:
     env = {"NXF_HOME": str(home / "nxf")}
     copy = unpack_nf_spectio(env)
-    assert copy == home / "nxf" / "plugins" / "nf-spectio-0.0.1"
+    assert copy == home / "nxf" / "plugins" / NF_SPECTIO_DIR
     manifest = copy / "classes" / "META-INF" / "MANIFEST.MF"
     manifest.write_text("kept")
     assert unpack_nf_spectio(env) == copy
@@ -1237,7 +1242,7 @@ def test_unpack_is_idempotent(home: Path, bridges: Path) -> None:
 def test_plugins_dir_is_absolute(home: Path) -> None:
     """SEC-P3T09-05: `~` is expanded, and a relative directory, which the server and the head
     (in the launch directory) would read differently, is refused."""
-    copy = "nf-spectio-0.0.1"
+    copy = NF_SPECTIO_DIR
     assert nf_plugin_copy({"NXF_PLUGINS_DIR": "~/p"}) == home / "p" / copy
     assert nf_plugin_copy({"NXF_HOME": "~/n"}) == home / "n" / "plugins" / copy
     for env in ({"NXF_HOME": "nxf"}, {"NXF_PLUGINS_DIR": "p"}):
@@ -1251,7 +1256,7 @@ def test_unpack_refuses_an_untrusted_copy(home: Path, bridges: Path, planted: st
     user's that group and others cannot write; every head loads it."""
     plugins = home / "nxf" / "plugins"
     plugins.mkdir(parents=True)
-    copy = plugins / "nf-spectio-0.0.1"
+    copy = plugins / NF_SPECTIO_DIR
     if planted == "symlink":
         (home / "elsewhere").mkdir()
         copy.symlink_to(home / "elsewhere")
@@ -1260,14 +1265,14 @@ def test_unpack_refuses_an_untrusted_copy(home: Path, bridges: Path, planted: st
         copy.chmod(0o775)
     else:
         copy.write_text("")
-    with pytest.raises(PermissionError, match=r"nf-spectio-0\.0\.1"):
+    with pytest.raises(PermissionError, match=re.escape(NF_SPECTIO_DIR)):
         unpack_nf_spectio({"NXF_HOME": str(home / "nxf")})
 
 
 def test_unpack_private_under_umask_002(home: Path, bridges: Path) -> None:
     """CR-P3T09-R5-01, SEC-P3T09-R5-01: under umask 002, from a bridge copy at 0775 with a file
     at 0664, the unpacked copy has no group or other write bit, so the next call keeps it."""
-    source = bridges / "nf-spectio-0.0.1"
+    source = bridges / NF_SPECTIO_DIR
     for path in (source, *source.rglob("*")):
         path.chmod(0o775 if path.is_dir() else 0o664)
     env = {"NXF_HOME": str(home / "nxf")}
@@ -1284,10 +1289,10 @@ def test_unpack_private_under_umask_002(home: Path, bridges: Path) -> None:
 
 def test_unpack_refuses_a_symlink_in_the_bridge(home: Path, bridges: Path) -> None:
     """CR-P3T09-R5-01: the bundled copy holds no symlink; one is refused, not copied."""
-    (bridges / "nf-spectio-0.0.1" / "link").symlink_to("/etc")
+    (bridges / NF_SPECTIO_DIR / "link").symlink_to("/etc")
     with pytest.raises(PermissionError, match="symlink"):
         unpack_nf_spectio({"NXF_HOME": str(home / "nxf")})
-    assert not (home / "nxf" / "plugins" / "nf-spectio-0.0.1").exists()
+    assert not (home / "nxf" / "plugins" / NF_SPECTIO_DIR).exists()
 
 
 def test_login_timeout_bounded_by_a_detached_child(

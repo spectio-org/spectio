@@ -26,13 +26,16 @@ import logging
 import os
 import re
 import shutil
+from collections.abc import Mapping
 from contextlib import AbstractContextManager, nullcontext, suppress
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Any, Literal, cast
 
+import yaml
 from fastapi import APIRouter, FastAPI, Request, Response
 from jsonschema import validators
 from jsonschema.exceptions import SchemaError
@@ -97,6 +100,7 @@ from spectio_server.api.workflows import (
     Found,
     NotFetched,
     Resolved,
+    _jsonable,
     check_in_pipeline,
     check_main_script,
     check_revision,
@@ -105,6 +109,7 @@ from spectio_server.api.workflows import (
     git_url,
     head_commit,
     inspect_dir,
+    load_yaml,
     local_dir,
     main_scripts,
     read_params,
@@ -125,6 +130,8 @@ from spectio_server.mounts import (
 )
 from spectio_server.preparing import Preparing
 from spectio_server.projector.runs import Projection, failure_json
+from spectio_server.resolved import NotKnown, configured, update_config
+from spectio_server.stages.detect_smk import Unsafe
 from spectio_server.store.runs import EngineConflict, insert_run, module_source
 from spectio_server.store.schema import (
     launches,
@@ -299,8 +306,68 @@ def _oneof_required(error: Any) -> list[list[str]] | None:
     return [names for _schema, names in branches]
 
 
+def _holds(layer: Mapping[str, Any], path: list[str | int]) -> bool:
+    """Whether `layer` has a value at `path`."""
+    node: Any = layer
+    for part in path:
+        if isinstance(node, Mapping) and part in node:
+            node = node[part]
+        elif isinstance(node, list) and isinstance(part, int) and part < len(node):
+            node = node[part]
+        else:
+            return False
+    return True
+
+
+def _fill_defaults(cls: Any, schema: dict[str, Any], params: dict[str, Any]) -> None:
+    """Set each schema `default` that `params` lacks, at any depth and in place, as Snakemake's
+    `validate` does (`snakemake/utils.py`, `extend_with_default`)."""
+    properties_of = cls.VALIDATORS["properties"]
+
+    def set_defaults(validator: Any, properties: Any, instance: Any, found: Any) -> Any:
+        if isinstance(instance, dict):
+            for name, prop in properties.items():
+                if isinstance(prop, dict) and "default" in prop:
+                    instance.setdefault(name, deepcopy(prop["default"]))
+        yield from properties_of(validator, properties, instance, found)
+
+    filling = validators.extend(cls, {"properties": set_defaults})  # type: ignore[no-untyped-call]
+    for _ in filling(schema, registry=Registry()).iter_errors(params):
+        pass  # a pass of its own: a `required` listed before `properties` sees the defaults
+
+
+def _snakemake_config(
+    directory: Path | None,
+    body: LaunchIn,
+    main_script: str | None,
+    defaults: dict[str, dict[str, Any]],
+    given: list[Mapping[str, Any]],
+) -> tuple[dict[str, Any], bool]:
+    """The `config` the engine will see (api §5.12): the pipeline's `configfile:` files, then the
+    launch's `given` layers, merged as Snakemake merges them; and whether it is all known.
+    `directory` None: a folder only a runner reads. A profile may set configuration too."""
+    pipeline = {k: v["value"] for k, v in defaults.items() if v["source"] == "config"}
+    complete = not (body.profiles or body.workflow.workflow_profile)
+    if directory is None:
+        complete = False
+    else:
+        try:
+            read, _ = configured(directory, main_script, body.workflow.workdir, [])
+            pipeline = _jsonable(read) or pipeline  # none read: `config/config.yaml`, as inspect
+        except (NotKnown, Unsafe, OSError, ValueError, TypeError, RecursionError):
+            complete = False
+    config: dict[str, Any] = {}
+    for layer in (pipeline, *given):
+        update_config(config, deepcopy(layer))
+    return config, complete
+
+
 def _check_params(
-    found: Found, params: dict[str, Any], complete: bool = True, given: frozenset[str] = frozenset()
+    found: Found,
+    params: dict[str, Any],
+    complete: bool = True,
+    given: frozenset[str] = frozenset(),
+    layers: list[Mapping[str, Any]] | None = None,
 ) -> list[dict[str, str]]:
     """Validate against the pipeline's own schema (draft 7 or 2020-12, from its `$schema`).
     `params` are the *effective* ones (api §5.12): the sources' defaults under the form's
@@ -310,7 +377,9 @@ def _check_params(
     default one, which fetches; one that cannot resolve is a 422. A value that nobody in the
     launch gave (`given` holds the names that the form or the test scenario did) is the
     pipeline's own default: one that its own schema rejects, a number for a `string` (nf-core/
-    sarek's `freebayes_filter`, T1 round 6), is the pipeline's fault, a warning here."""
+    sarek's `freebayes_filter`, T1 round 6), is the pipeline's fault, a warning here.
+    `layers` (Snakemake) are what the launch gave: a nested value is given when one of them holds
+    its whole path, and the schema's defaults are filled in before the check."""
     if found.schema is None or found.schema_source == "inferred":
         return []
     if not isinstance(found.schema.get("$schema", ""), str):
@@ -321,8 +390,12 @@ def _check_params(
     except SchemaError as exc:
         return [{"field": "params", "message": f"schema not checked: {exc.message}"[:300]}]
     try:
+        if layers is not None:
+            params = deepcopy(params)
+            _fill_defaults(cls, found.schema, params)
         errors = sorted(
-            cls(found.schema, registry=Registry()).iter_errors(params), key=lambda e: list(e.path)
+            cls(found.schema, registry=Registry()).iter_errors(params),
+            key=lambda e: [str(p) for p in e.path],
         )
     except (Unresolvable, RecursionError) as exc:  # `{"$ref": "#"}` recurses
         raise Invalid(
@@ -337,7 +410,11 @@ def _check_params(
         choices = _oneof_required(error) if error.validator in ("oneOf", "anyOf") else None
         # soft/hard by the validator, not the words of the message (CR-04)
         required = error.validator == "required" or choices is not None
-        if not required and path and path[0] not in given:
+        if layers is None:
+            from_launch = bool(path) and path[0] in given
+        else:
+            from_launch = any(_holds(layer, list(error.absolute_path)) for layer in layers)
+        if not required and path and not from_launch:
             own_defaults.append(
                 {"field": ".".join(["params", *path]), "message": f"{error.message} (a default)"}
             )
@@ -770,6 +847,7 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
             except Invalid as exc:
                 raise exc.under("workflow") from None
             preparing.step(run_id, "reading its config")
+            config_file, config_bytes = _config_file(request, body, resolved)
             # the effective parameters (api §5.12): the sources' defaults under the form's values;
             # only when the schema is usable, `_check_params` has nothing to validate against
             # otherwise, and `nextflow config` would start the JVM for nothing (CR-03). A `required`
@@ -788,13 +866,24 @@ def _prepare(app: FastAPI, run_id: str, body: LaunchIn, plan: Plan | None = None
                     )
                 )
                 merged = {key: given["value"] for key, given in defaults.items()} | own_values
-                if plan.runner_path:  # the schema's own defaults only, `complete` False
-                    merged = schema_defaults(found.schema) | own_values
-                merged |= body.params
-                _check_params(found, merged, complete, frozenset(own_values) | set(body.params))
+                if engine == "snakemake":
+                    extra, extra_read = _values_of(config_bytes)
+                    layers = [_jsonable(x) for x in (own_values, extra, body.params)]
+                    merged, known = _snakemake_config(
+                        None if plan.runner_path else resolved.directory,
+                        body,
+                        main_script,
+                        defaults,
+                        layers,
+                    )
+                    _check_params(found, merged, known and extra_read, layers=layers)
+                else:
+                    if plan.runner_path:  # the schema's own defaults only, `complete` False
+                        merged = schema_defaults(found.schema) | own_values
+                    merged |= body.params
+                    _check_params(found, merged, complete, frozenset(own_values) | set(body.params))
             if body.engine_version is not None:
                 check_engine_version(request, plan.chosen, engine, body.engine_version)
-            config_file, config_bytes = _config_file(request, body, resolved)
             preparing.step(run_id, "checking the parameters")
             if plan.runner_path:
                 _check_mounts(request, body, plan.chosen.env, Path(resolved.location))
@@ -1335,6 +1424,17 @@ def extras_payload(
     """The launch command's `default_resources` and `config_file` (api §5.7), when set."""
     found = {"default_resources": resources, "config_file": config_bytes}
     return {k: v for k, v in found.items() if v is not None}
+
+
+def _values_of(sent: dict[str, Any] | None) -> tuple[dict[str, Any], bool]:
+    """The extra config file's mapping, and whether it was read."""
+    if sent is None:
+        return {}, True
+    try:
+        values = load_yaml(sent["text"])  # JSON is YAML
+    except (ValueError, TypeError, RecursionError, yaml.YAMLError):
+        return {}, False
+    return (values, True) if isinstance(values, dict) else ({}, False)
 
 
 def _config_file(

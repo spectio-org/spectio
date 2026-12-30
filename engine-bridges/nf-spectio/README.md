@@ -51,14 +51,14 @@ writes nothing through a symbolic link.
 Run a pipeline with the plugin added to its own plugins:
 
 ```bash
-NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 nextflow run nf-core/rnaseq -profile test,docker --outdir results
+NXF_PLUGINS_DEFAULT=nf-spectio@0.0.2 nextflow run nf-core/rnaseq -profile test,docker --outdir results
 ```
 
 Run it on a node without network, from a copy already in the plugins directory:
 
 ```bash
-export NXF_PLUGINS_DIR=$HOME/.nextflow/plugins   # holds nf-spectio-0.0.1/
-NXF_OFFLINE=true NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 nextflow run main.nf --outdir results
+export NXF_PLUGINS_DIR=$HOME/.nextflow/plugins   # holds nf-spectio-0.0.2/
+NXF_OFFLINE=true NXF_PLUGINS_DEFAULT=nf-spectio@0.0.2 nextflow run main.nf --outdir results
 ```
 
 See what the run wrote:

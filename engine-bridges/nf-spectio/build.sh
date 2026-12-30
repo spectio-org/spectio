@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Build nf-spectio without Gradle: compile src/spectio/*.groovy with the Groovy compiler inside
 # the Nextflow jar, into the unpacked plugin layout Nextflow loads from its plugins directory
-# (nf-spectio-0.0.1/classes/META-INF/{MANIFEST.MF,extensions.idx}), as spike T2 did
+# (nf-spectio-0.0.2/classes/META-INF/{MANIFEST.MF,extensions.idx}), as spike T2 did
 # (docs/research/spike-engine-events-2026-10-28.md). architecture §13.4: the floor is 25.04.
 #
-#   build.sh OUT_DIR        write OUT_DIR/nf-spectio-0.0.1/
+#   build.sh OUT_DIR        write OUT_DIR/nf-spectio-0.0.2/
 #   build.sh --classpath    print the Nextflow jar it compiles against
 #
 # Nextflow is $NEXTFLOW (default: nextflow on the PATH): a -dist launcher is itself the jar;
 # a plain launcher's jar is $NXF_HOME/framework/<version>/nextflow-<version>-one.jar.
 set -euo pipefail
-VERSION=0.0.1
+VERSION=0.0.2
 REQUIRES='>=25.04.0'
 HERE=$(cd "$(dirname "$0")" && pwd)
 

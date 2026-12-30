@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio.runner.rundir import make_run_dirs
 from spectio.runner.tmux import TmuxLauncher
 from spectio.runner.types import HeadReport, LaunchRef, LaunchSpec
@@ -43,7 +44,7 @@ def server(
     sockets = tempfile.mkdtemp(prefix="sp-tmux-")
     monkeypatch.setenv("TMUX_TMPDIR", sockets)
     monkeypatch.delenv("TMUX", raising=False)
-    bridges = home / "bridges" / "nf-spectio-0.0.1"
+    bridges = home / "bridges" / NF_SPECTIO_DIR
     bridges.mkdir(parents=True)
     monkeypatch.setenv("SPECTIO_BRIDGES_DIR", str(bridges.parent))
     monkeypatch.setenv("NXF_HOME", str(home / ".nextflow"))

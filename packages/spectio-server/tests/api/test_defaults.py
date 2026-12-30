@@ -643,3 +643,74 @@ def test_a_default_that_the_pipelines_own_schema_rejects_is_a_warning() -> None:
         pass
     else:
         raise AssertionError("a wrong value given in the form is refused")
+
+
+# What Snakemake will see: its config files and the launch's values merged, defaults filled
+NESTED_SCHEMA = """\
+$schema: "http://json-schema.org/draft-07/schema#"
+type: object
+required: [reference, diffexp]
+properties:
+  reference:
+    type: object
+    required: [species, release, link]
+    properties:
+      species: {type: string}
+      release: {type: integer}
+      link: {type: string}
+  diffexp:
+    type: object
+    default: {}
+    required: [wald]
+    properties:
+      wald: {type: boolean, default: true}
+"""
+REFERENCE = "reference: {species: homo_sapiens, release: 110}\n"
+
+
+def nested_root(tmp_path: Path, snakefile: str = 'configfile: "config/config.yaml"\n') -> Path:
+    root = smk_root(tmp_path, snakefile, config="reference: {link: none}\n")
+    (root / "config.schema.yaml").write_text(NESTED_SCHEMA)
+    (root / ".test").mkdir()
+    (root / ".test" / "config.yaml").write_text(REFERENCE)
+    return root
+
+
+def test_snakemake_validates_the_merged_config(
+    settings: Settings, writer: Writer, tmp_path: Path
+) -> None:
+    client = client_for(settings, writer)
+    root = nested_root(tmp_path)
+    workflow = {"location": str(root), "engine": "snakemake", "params_file": ".test/config.yaml"}
+    given = {"reference": {"link": "somewhere"}}
+    response = launch(client, root, "snakemake", workflow=workflow, params=given)
+    assert response.status_code == 201, response.text
+    assert response.json()["params"] == given  # what was sent, not what was checked
+
+    bad = {"reference": {"release": "x"}}
+    response = launch(client, root, "snakemake", workflow=workflow, params=bad)
+    assert response.status_code == 422, response.text
+    assert [e["field"] for e in response.json()["errors"]] == ["params.reference.release"]
+
+    extra = root / "extra.yaml"  # the extra config file of the launch is merged too
+    extra.write_text(REFERENCE)
+    response = launch(client, root, "snakemake", params=given, config_file=str(extra))
+    assert response.status_code == 201, response.text
+
+    response = launch(client, root, "snakemake", params=given)  # species in no source
+    assert response.status_code == 422, response.text
+    assert {e["field"] for e in response.json()["errors"]} == {
+        "params.reference.species",
+        "params.reference.release",
+    }
+
+
+def test_snakemake_unknown_config_refuses_no_missing_name(
+    settings: Settings, writer: Writer, tmp_path: Path
+) -> None:
+    client = client_for(settings, writer)
+    root = nested_root(tmp_path, 'configfile: "config/" + "config.yaml"\n')
+    response = launch(client, root, "snakemake", params={"reference": {"link": "a"}})
+    assert response.status_code == 201, response.text
+    response = launch(client, root, "snakemake", params={"reference": {"link": 3}})
+    assert response.status_code == 422, response.text

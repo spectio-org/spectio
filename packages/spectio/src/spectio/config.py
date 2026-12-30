@@ -28,7 +28,7 @@ from pydantic_settings import (
 from spectio.fsmodes import write_secret
 from spectio.refs import Sources
 
-NF_SPECTIO_VERSION = "0.0.1"  # the nf-spectio the wheel carries (engine-bridges/nf-spectio)
+NF_SPECTIO_VERSION = "0.0.2"  # the nf-spectio the wheel carries; moves with its sources (§13.8)
 DEFAULT_PORT = 8080  # architecture §7.3
 # The oldest uv whose managed Pythons were seen to carry an SQLite with the WAL-reset fix: uv 0.9.29
 # gave SQLite 3.50.4, uv 0.13.7 with Python 3.13.14 gave 3.53.1 (login-node audit 2026-11-08 §8).

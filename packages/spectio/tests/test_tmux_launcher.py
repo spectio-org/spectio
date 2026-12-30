@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from spectio.config import EngineOpts, Settings
+from spectio.runner.engines import NF_SPECTIO_DIR
 from spectio.runner.local import read_head_exit
 from spectio.runner.loop import RunnerLoop
 from spectio.runner.observed import ObservedRun
@@ -51,7 +52,7 @@ def wait_for(pred: Callable[[], object], timeout: float = 20) -> None:
 def runs_root(home: Path, login: Callable[..., None], monkeypatch: pytest.MonkeyPatch) -> Path:
     root = home / "runs"
     root.mkdir(mode=0o700)
-    bridges = home / "bridges" / "nf-spectio-0.0.1"
+    bridges = home / "bridges" / NF_SPECTIO_DIR
     bridges.mkdir(parents=True)
     monkeypatch.setenv("SPECTIO_BRIDGES_DIR", str(bridges.parent))
     monkeypatch.setenv("NXF_HOME", str(home / ".nextflow"))

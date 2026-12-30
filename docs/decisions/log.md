@@ -2446,3 +2446,13 @@ G5-PAT-SLICE and T2-PROGRESS-G5 are done. With the PAT API in the product, G5-SP
 - **Decided.** G3-R35-LAUNCH is admitted, after G3-R32-LAUNCH and G4-R31-RUN, and needs Thomas's line in the inbox like them. The first launch lot to run checks the updated server with two small known pipelines per engine before its own rows.
 - **Why.** Its 13 rows that pass the dry run are the next Snakemake candidates after round 32. The server was updated this morning and no run has started on it.
 - **Where.** `docs/reviews/steering-2026-12-30-0855.md`, `.autopilot/queue.yaml`, inbox #292 and #293.
+
+## 2026-12-30: nf-spectio's version moves with its sources
+
+- **Decided.** The plugin is now 0.0.2, and a test without Java fails when its sources change without a new version ([architecture §13.8](../specs/architecture-plugins-and-packaging.md#138-runs-started-from-a-terminal)). A copy is still never replaced in place. The wheels stay 0.0.1.
+- **Why.** An upgraded server kept the plugin copy of an earlier build under the same version and recorded no parameters.
+
+## 2026-12-30: a Snakemake launch is checked against the merged config
+
+- **Decided.** Spectio validates the configuration Snakemake will see (files and launch values merged, schema defaults filled), and refuses no missing property when it cannot know it ([api §5.12](../specs/api-and-data-model.md)). The stored parameters do not change. Nextflow is unchanged.
+- **Why.** Partial parameters that the engine would complete were refused: "'wald' is a required property".

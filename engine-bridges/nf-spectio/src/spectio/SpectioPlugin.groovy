@@ -209,7 +209,7 @@ class Pointer {
 /** Appends envelopes to <dir>/nf-spectio-<launch>-<nnnn>.jsonl, a terminal run's to
  *  <dir>/<run ID>-nf-spectio-<nnnn>.jsonl (api §14.1). One thread only. */
 class SpoolWriter {
-    static final String PRODUCER = 'nf-spectio/0.0.1'
+    static final String PRODUCER = 'nf-spectio/0.0.2'
     static final int MAX_LINE_BYTES = 65536
     static final long ROTATE_BYTES = 33554432
     static final int MAX_ERROR_LINES = 100

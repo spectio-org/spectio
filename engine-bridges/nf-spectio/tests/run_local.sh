@@ -29,11 +29,11 @@ cd "$LAUNCH"
 PIPELINE=$REPO/tests/pipelines/synthetic/nextflow/main.nf
 if [ -n "$TERMINAL" ]; then
   unset SPECTIO_RUN_ID SPECTIO_LAUNCH_N SPECTIO_SPOOL_DIR
-  NXF_PLUGINS_DEFAULT=nf-spectio@0.0.1 "$NF" -q run "$PIPELINE" -profile test,local \
+  NXF_PLUGINS_DEFAULT=nf-spectio@0.0.2 "$NF" -q run "$PIPELINE" -profile test,local \
     --outdir results "$@"
   exit
 fi
 export SPECTIO_RUN_ID=${SPECTIO_RUN_ID:?set SPECTIO_RUN_ID (run_ and a ULID)}
 export SPECTIO_LAUNCH_N=${SPECTIO_LAUNCH_N:-1}
 export SPECTIO_SPOOL_DIR=${SPECTIO_SPOOL_DIR:-$LAUNCH/.spectio/events}
-"$NF" -q run "$PIPELINE" -profile test,local --outdir results -plugins "nf-spectio@0.0.1" "$@"
+"$NF" -q run "$PIPELINE" -profile test,local --outdir results -plugins "nf-spectio@0.0.2" "$@"
