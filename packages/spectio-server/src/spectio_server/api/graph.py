@@ -42,7 +42,7 @@ from spectio_server.api.runs_read import (
 )
 from spectio_server.api.taskfiles import HEADERS, in_pool, load_attempt
 from spectio_server.api.workflows import check_main_script, inspect_dir, resolve
-from spectio_server.failure import dir_run_id
+from spectio_server.failure import dir_run_id, in_workdir, run_workdir
 from spectio_server.files import results as files_results
 from spectio_server.files.confine import (
     NotAllowed,
@@ -278,6 +278,7 @@ def _smk_outputs(conn: Connection, run: Row[Any], name: str) -> list[dict[str, A
             )
         ).scalars()
     )
+    workdir = run_workdir(conn, run.id)
     found = []
     for task_id, row in last.items():
         for path in row.outputs or []:
@@ -285,7 +286,7 @@ def _smk_outputs(conn: Connection, run: Row[Any], name: str) -> list[dict[str, A
                 continue
             found.append(
                 {
-                    "path": path,
+                    "path": in_workdir(workdir, path),
                     "root": "launch",
                     "task_id": task_id,
                     "attempt_n": row.n,

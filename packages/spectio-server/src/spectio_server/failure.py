@@ -793,10 +793,10 @@ def run_workdir(conn: Connection, run_id: str) -> PurePosixPath | None:
 
 
 def in_workdir(workdir: PurePosixPath | None, path: str) -> str:
-    """A recorded log path in the launch directory. A rule's `log:` is recorded as Snakemake
+    """A recorded log, output or benchmark path in the launch directory. It is recorded as Snakemake
     gives it, relative to the `workdir`; an absolute one was already made relative to the
     launch directory."""
-    if workdir is None or PurePosixPath(path).is_relative_to(workdir):
+    if workdir is None or path == "<TBD>" or PurePosixPath(path).is_relative_to(workdir):
         return path
     return str(workdir / path)
 
@@ -1066,8 +1066,9 @@ def task_resources(
     rows = conn.execute(query).all()
     benches: dict[str, str] = {}  # attempt ID → its benchmark path
     if smk:
+        workdir = run_workdir(conn, run_id)
         benches = {
-            r.attempt_id: (r.resources or {})["benchmark"]
+            r.attempt_id: in_workdir(workdir, (r.resources or {})["benchmark"])
             for r in rows
             if r.state in ENDED and isinstance((r.resources or {}).get("benchmark"), str)
         }
