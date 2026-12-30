@@ -1686,3 +1686,35 @@ Causes of the reds:
 **Not launched.** 345, 346, 353, 355, 357, 360, 362, 368 and 369.
 
 Round 29 greens: NF 103, SMK 75
+
+### Round 30 results
+
+!!! info "2026-12-30 · `login1`, partition `htc-el10`, account `datasci` · Snakemake 9.27.2 · rows 441 to 463 of `r30/plan.yaml`, driver `rounds/drive_plan.py`, 10 workers"
+    First tries of 23 Snakemake pipelines never run here. 22 were launched. Every try is in `tests/pipelines/real/r30/results.jsonl`. No pipeline code was changed. All 22 passed `snakemake -n` in a SLURM job before the launch. Files under `/scratch/tweber`: 9,044,349 before, 10,366,456 near the end (limit 14 million). About two and a half hours.
+
+**Green (14):** `MasterChief1O7/snakemake_pro-cap_pipeline`, `die-lab/SmithHunter2`, `AnandPadmarajan/Faba-Bean-RNAseq-Snakemake`, `NIBIL401/ngs-variant-calling-pipeline`, `dlagunasantof/nanopore-rnaseq-snakemake`, `ajjackson/tosca_slice_workflow`, `challagandla/oracle-scrna-seq`, `genellejenkins1/genomics-ngs-pipeline`, `adamfreedman/GradientForestMultiSpecies` (second try), `hasibulhossainsau-netizen/Let_it_flow`, `ljudevitluka/ReCuBD`, `julianzaugg/korv-subtyping-pipeline`, `jma1991/arrays` and `GoekeLab/bioinformatics-workflows`. Each ends with every step done in Snakemake's own log.
+
+**Fixes made before or between tries** (launch values and test data only):
+
+- Engine packages: `namedtuple_table` (447), `snakemake-storage-plugin-cached-http` (455), `pandas`, `matplotlib`, `tabulate` (457).
+- Absolute paths to the reference files in the server's cache (460): a `resources/` folder at the root of the pipeline is not in the run folder.
+- Test data made or downloaded in the server's cache, as each pipeline documents (443, 444, 449, 450, 452, 453, 454, 456). For 454, the paths in the generated sample sheet were made relative.
+- A shorter time limit for the long jobs of 451: two days per job could not start before the maintenance of 1 January.
+
+**What the greens show** (server database, a copy). All 14 record the exact commit. 5 show every task in a stage: pro-cap, `SmithHunter2`, `oracle-scrna-seq`, `GradientForestMultiSpecies` and `arrays`. The other 9 do not: no stage for `Faba-Bean-RNAseq-Snakemake`, `bioinformatics-workflows`, `ngs-variant-calling-pipeline`, `tosca_slice_workflow`, `genomics-ngs-pipeline` and `Let_it_flow`; some tasks outside any stage for `nanopore-rnaseq-snakemake` (12), `korv-subtyping-pipeline` (5) and `ReCuBD` (3). None records the parameters used: the server was not updated.
+
+Causes of the reds:
+
+- **Environment:** 448 `spectrseqtools-evaluation`, after two tries stopped by a missing configuration key, its conda environment could not be created; 458 `rnaseq.analysis`, the `deseq2` environment could not be created.
+- **Data:** 453 `ProstaGene`, one rule needs GEO files to download by hand. The pipeline's CI runs only some targets, so nothing partial was run.
+- **Pipeline:** 455 `GeneticRiskAndTADs`, a `papermill` notebook ends in `SyntaxError` (4 tasks succeeded).
+
+**Spectio gaps seen.** A launch does not read the `configfile` list of a repository's `profiles/default` (448; that our `--configfile` overrides it is inferred). A root `resources/` folder is not mirrored when no working directory is set (460). 462 `TBGenoPipe` was refused at launch: "the pipeline's files cannot be read: not JSON or YAML this server reads". 454 `bdb-rnaseq` refuses a path outside its project root, and the launch configuration is written in the run folder [to be validated as the cause].
+
+**Server not updated.** Runs were still active. It is still to do, before 31 December 12:00.
+
+**Left running.** 446 `snakemake-reference-genomes` (`run_01MB2CSF6A3CZTJ0M7CXDZAG7P`, an NCBI download hit its 2 h limit and was retried), 452 `R-ODAF` (`run_01MB2D5WYFZPXS69Y8JJB4EPWR`, quantification) and, from round 28, 258 `PathogenPhyloFlow`. None is counted. From round 29, 367 `mgnifams` ended: it failed on the missing `--hhdb_path` (our launch values).
+
+**Not launched.** 459 `BDB-Genomics/bdb-atacseq` asks for a license key from its author. It was not worked around.
+
+Round 30 greens: NF 103, SMK 89

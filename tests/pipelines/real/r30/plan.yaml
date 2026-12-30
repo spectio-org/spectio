@@ -1,5 +1,7 @@
 # Corpus round 30 (lot G3-SMK-CAND-MORE, 2026-12-28): launch values for Snakemake pipelines never tried
 # (r30/candidates.yaml, same order). Plan only; nothing ran or was cloned.
+# Run by G3-R30-RUN (2026-12-30): row 459 not launched (license key); second tries of 448 and 451 are in
+# results.jsonl.
 # Keys of r24/plan.yaml. The number of environments of a row ends its `why`, to add up the files on /scratch.
 server:
 - the server at a commit with `engine_packages` (ReCuBD, tosca_slice_workflow)
@@ -248,6 +250,8 @@ plan:
       mem_mib: 8000
     visualize_count_matrix:
       mem_mib: 8000
+  engine_packages:
+  - snakemake-storage-plugin-cached-http==0.3
   source: https://github.com/kpj/GeneticRiskAndTADs/tree/bf6fdf88
   config:
     experiment: test_dummy
@@ -331,6 +335,12 @@ plan:
   engine_version: 9.27.2
   default_mem_mib: 8192
   driver_timeout_s: 43200
+  # root resources/ is not mirrored into a run without a workdir: the cache's own files
+  config:
+    primers: /scratch/tweber/spectio-t1/data/pipelines/github.com/julianzaugg/korv-subtyping-pipeline/1884084a/resources/ENV_primers.fasta
+    references: /scratch/tweber/spectio-t1/data/pipelines/github.com/julianzaugg/korv-subtyping-pipeline/1884084a/resources/ENV_reference_sequence_translations_A-N.fasta
+    subtype_library: /scratch/tweber/spectio-t1/data/pipelines/github.com/julianzaugg/korv-subtyping-pipeline/1884084a/resources/subtype_library.tsv
+    nonfunctional_rules: /scratch/tweber/spectio-t1/data/pipelines/github.com/julianzaugg/korv-subtyping-pipeline/1884084a/resources/nonfunctional_rules.yaml
   source: https://github.com/julianzaugg/korv-subtyping-pipeline/tree/1884084a
   why: No recent CI run; its test workflow runs this command; reads in .test/data. No recent CI run [to be validated]. 5 environments.
 - n: 461
