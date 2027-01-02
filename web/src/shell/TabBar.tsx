@@ -2,6 +2,7 @@ import { Drawer } from "@mantine/core";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "../icons";
+import { useRunsSearch } from "../runs/runsPlace";
 import { NAV } from "./Sidebar";
 
 const more = (item: (typeof NAV)[number]) => "more" in item;
@@ -13,11 +14,12 @@ export function TabBar() {
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const inMore = NAV.find((item) => more(item) && pathname.startsWith(item.to));
+  const runsSearch = useRunsSearch();
   return (
     <div className="sp-tabbar">
       <nav aria-label="Main" data-shell="tabbar">
         {NAV.filter((item) => !more(item)).map((item) => (
-          <Link key={item.to} to={item.to} activeOptions={{ exact: item.exact }} className="sp-tab" data-section={item.section}>
+          <Link key={item.to} to={item.to} search={(item.to === "/runs" ? runsSearch : {}) as never} activeOptions={{ exact: item.exact, includeSearch: false }} className="sp-tab" data-section={item.section}>
             <Icon name={item.icon} size="nav" />
             <span lang="en">{item.label}</span>
           </Link>

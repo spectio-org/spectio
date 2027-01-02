@@ -1,5 +1,6 @@
 import { ActionIcon, Button, Menu } from "@mantine/core";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { readRunsPlace } from "./runsPlace";
 import { type ReactNode, type Ref, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type Process, type RunDetail, type ServerVersion, type Stage, setPinned } from "../api";
@@ -454,7 +455,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
               setDeleting(false);
               more.current?.focus();
             }}
-            onDeleted={(said) => navigate({ to: "/runs", state: { said } })}
+            onDeleted={(said) => navigate({ to: "/runs", search: (readRunsPlace()?.search ?? {}) as never, state: { said } })}
           />
         )}
         {cancelError && <p role="alert">Cancel failed: {cancelError}</p>}

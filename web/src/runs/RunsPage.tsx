@@ -24,6 +24,7 @@ import { type ColumnDef as PickerColumn, useTableColumns } from "../shell/table/
 import { TrailCell, hasTrail } from "./DataTrail";
 import { DeleteRuns } from "./DeleteRuns";
 import { LazyGrid } from "./LazyGrid";
+import { keepRunsPlace, readRunsPlace, scroller } from "./runsPlace";
 import { inOrder, useColumnOrder } from "./useColumnOrder";
 import { RunLink, TONE_ICONS, failureText, progressText, runName, stateContext, tasksText } from "./RunState";
 import { type Tone, ACTIVE, classWord, duration, isTerminal, plural, runWord, shortId, sum, tone, words } from "./stateWord";
@@ -688,7 +689,13 @@ export function RunsPage() {
   const [matching, setMatching] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const states = FILTERS[filter].states?.join(",");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  // back on the list as it was left: the same selection and place (runsPlace.ts)
+  const placeKey = JSON.stringify([states, q, filterKey, sort, page, size]);
+  const searchText = JSON.stringify(search);
+  const left = useRef(readRunsPlace());
+  const back = useRef(!!left.current && JSON.stringify(runsSearch(left.current.search as Record<string, unknown>)) === searchText);
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(back.current ? left.current?.selected : []));
+  const scrolled = useRef(back.current ? (left.current?.scroll ?? 0) : 0);
   // the filters are on the page at once (a desktop); the phone opens them in a sheet
   const [filtersShown, setFiltersShown] = useState(() => !phone && kept(FILTERS_SHOWN_KEY) !== "no");
   // the row whose Cancel or Delete was pressed, and the button that gets the focus back
@@ -707,7 +714,17 @@ export function RunsPage() {
   useEffect(() => {
     if (arrived?.length) saidLine.current?.focus();
   }, [arrived]);
-  useEffect(() => setSelected(new Set()), [states, q, filterKey, page, size]);
+  const shownKey = useRef(placeKey);
+  useEffect(() => {
+    if (shownKey.current === placeKey) return; // the first view keeps the selection it came back to
+    shownKey.current = placeKey;
+    setSelected(new Set());
+  }, [placeKey]);
+  const place = useRef({ search, selected: [...selected], scroll: 0 });
+  useEffect(() => {
+    place.current = { search: JSON.parse(searchText) as RunsSearch, selected: [...selected], scroll: scrolled.current };
+    keepRunsPlace(place.current);
+  }, [searchText, selected]);
   // the chosen item stays in view where the control scrolls sideways (the phone, ui-spec §12.6)
   useEffect(() => {
     document.querySelector(".sp-runs .sp-seg input:checked")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
@@ -770,6 +787,45 @@ export function RunsPage() {
   useFrames((frame) => load(frame));
 
   const runs = list?.rows ?? null;
+  const ready = runs !== null;
+  // the scroll position comes back once the rows are drawn (the grid loads on first use), and is
+  // given up when the reader scrolls first
+  useEffect(() => {
+    if (!ready) return;
+    const box = scroller();
+    const source = box === document.scrollingElement ? window : box;
+    const target = scrolled.current;
+    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const until = Date.now() + 2000;
+    const settle = () => {
+      box.scrollTop = target;
+      if (box.scrollTop < target - 1 && Date.now() < until) frame = requestAnimationFrame(settle);
+      else frame = 0;
+    };
+    if (target > 0) settle();
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const moved = () => {
+      if (frame) return;
+      scrolled.current = box.scrollTop;
+      clearTimeout(timer);
+      timer = setTimeout(() => keepRunsPlace({ ...place.current, scroll: scrolled.current }), 150);
+    };
+    source.addEventListener("scroll", moved, { passive: true });
+    source.addEventListener("wheel", stop, { passive: true });
+    source.addEventListener("touchstart", stop, { passive: true });
+    return () => {
+      stop();
+      clearTimeout(timer);
+      source.removeEventListener("scroll", moved);
+      source.removeEventListener("wheel", stop);
+      source.removeEventListener("touchstart", stop);
+      keepRunsPlace({ ...place.current, scroll: scrolled.current });
+    };
+  }, [ready]);
   const pages = Math.max(1, Math.ceil((list?.total ?? 0) / size));
   const top = useRef<HTMLDivElement>(null);
   /** Another page, its first row in view. */

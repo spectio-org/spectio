@@ -4,6 +4,7 @@ import { useIsAdmin } from "../access";
 import { type ServerVersion, listGates } from "../api";
 import { Icon } from "../icons";
 import { useFrames } from "../live";
+import { useRunsSearch } from "../runs/runsPlace";
 import { ACTIVE } from "../runs/stateWord";
 import { sharedSummary } from "../shared";
 import { ProfileBadge } from "./account/ProfileBadge";
@@ -63,6 +64,7 @@ interface Props {
  * it is the icon rail; labels stay in the accessibility tree, so no link loses its name. */
 export function Sidebar({ open, onFold, server, down }: Props) {
   const active = useActiveCount();
+  const runsSearch = useRunsSearch();
   const gates = useGateCount();
   const admin = useIsAdmin();
   const inAdmin = useRouterState({ select: (s) => s.location.pathname.startsWith("/admin") });
@@ -88,7 +90,8 @@ export function Sidebar({ open, onFold, server, down }: Props) {
           <Link
             key={item.to}
             to={item.to}
-            activeOptions={{ exact: item.exact }}
+            search={(item.to === "/runs" ? runsSearch : {}) as never}
+            activeOptions={{ exact: item.exact, includeSearch: false }}
             className="sp-nav-item"
             data-section={item.section}
           >

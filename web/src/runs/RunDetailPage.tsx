@@ -124,7 +124,7 @@ export function runSearch(search: Record<string, unknown>): RunSearch {
 }
 
 function tabSearch(search: Record<string, unknown>): RunSearch {
-  // "summary" stays in the URL: a finished run opens on Results unless a tab is chosen
+  // "summary" stays in the URL when it was chosen
   const tab = TABS.find((t) => t === search.tab);
   // the Summary's selected process (?p=), kept with the tab when it is named
   if (tab === undefined || tab === "summary") {
@@ -1138,16 +1138,15 @@ export function RunDetailPage({ id }: { id: string }) {
   const search = runSearch(useSearch({ from: "/runs/$id" }));
   const navigate = useNavigate({ from: "/runs/$id" });
   const graphOn = useFeatures().includes(GRAPH_VIEW);
-  // a finished run has a Results tab, first, and opens on it unless the URL names a tab or a job
+  // a finished run has a Results tab, next to the Summary
   const resultsTab = run?.state === "succeeded" && run.origin !== "cli-observed";
   const { central } = useWho();
   // a job in the URL (?t=, or &task=&attempt= from a Preview) is open in the Summary's right panel
   const { task: legacyTask, attempt: openAttempt } = search;
   const jobId = search.t ?? legacyTask;
   const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "history" && !central) || (search.tab === "results" && !resultsTab);
-  // a module run publishes no results: what ran comes first (ui-spec §4.15)
-  const noResults = run?.target?.kind === "module" && !run.results_dir;
-  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab && !jobId && !noResults ? "results" : "summary");
+  // the Summary is the first tab and the one a run opens on (Thomas, 2027-01-02)
+  const tab: Tab = hidden ? "summary" : (search.tab ?? "summary");
   const logSource = search.source ?? "engine";
   // the last log source shown, so Logs reopens on it after another tab (also after Back or Forward)
   const lastSource = useRef(logSource);
@@ -1307,8 +1306,8 @@ export function RunDetailPage({ id }: { id: string }) {
         {/* the tabs' own strip, apart from the header: it sticks under the top bar (run-c.css) */}
         <div className="sp-run-tabs-bar">
           <Tabs.List>
-            {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
             <RunTab value="summary" icon="pulse" label="Summary" meta={unread ? w.Groups : plural(processes.length, w.group, w.groups)} />
+            {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
             <RunTab
               value="tasks"
               icon="list"

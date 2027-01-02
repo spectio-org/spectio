@@ -238,8 +238,8 @@ test("CR-P3PARA-09: the name box follows the URL when a link drops or changes q"
   const router = app("/runs?q=sar");
   const box = await screen.findByRole("searchbox", { name: "Search a run or a pipeline" });
   expect(box).toHaveValue("sar");
-  // The sidebar's Runs link goes to /runs, with no q: the box empties with the list.
-  await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Runs/ }));
+  // A link to /runs with no q (Home's "All runs"): the box empties with the list.
+  act(() => void router.navigate({ to: "/runs" }));
   await waitFor(() => expect(box).toHaveValue(""));
   act(() => void router.navigate({ to: "/runs", search: { q: "rna" } }));
   await waitFor(() => expect(box).toHaveValue("rna"));
@@ -1009,4 +1009,16 @@ test("#161: the Single steps scope with no such run says so, and Any scope leads
   expect(screen.queryByText("No run matches these filters.")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Any scope" }));
   await waitFor(() => expect(router.state.location.search).toEqual({}));
+});
+
+test("the links back to the list open it as it was left, with its selection", async () => {
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run({ name: "sarek-germline", state: "failed" })], total: 1 } });
+  const router = app("/runs?state=failed&engine=nextflow");
+  const pick = await screen.findByRole("checkbox", { name: /sarek-germline/ });
+  await userEvent.click(pick);
+  act(() => void router.navigate({ to: "/about" }));
+  await waitFor(() => expect(screen.queryByRole("checkbox", { name: /sarek-germline/ })).toBeNull());
+  await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Runs/ }));
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ state: "failed", engine: "nextflow" }));
+  expect(await screen.findByRole("checkbox", { name: /sarek-germline/ })).toBeChecked();
 });

@@ -1397,12 +1397,14 @@ test("#353 (#385 round 2): with a task in the run, failed and retried show even 
   expect(within(chips).getByText("0 retried")).toBeInTheDocument();
 });
 
-test("T2: a finished run opens on its Results tab, first; a tab in the URL wins, and Summary stays reachable", async () => {
+test("a finished run opens on its Summary, first; Results is the next tab", async () => {
   detail({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00", results_dir: "/scratch/rnaseq/results" }, { [`${URL_}/results`]: { path: "", exists: true, entries: [], reports: [], truncated: false } });
   const router = app(`/runs/${ID}`);
   const tabs = await screen.findAllByRole("tab");
-  expect(tabs[0]).toHaveAccessibleName("Results");
+  expect(tabs[0]).toHaveAccessibleName("Summary");
   expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+  expect(tabs[1]).toHaveAccessibleName("Results");
+  await userEvent.click(tabs[1]!);
   expect(await screen.findByRole("region", { name: "Results and reports" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("tab", { name: "Summary" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ tab: "summary" }));

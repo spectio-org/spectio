@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { ServerVersion } from "../api";
 import { Icon } from "../icons";
+import { useRunsSearch } from "../runs/runsPlace";
 import { STEPS } from "../launch/wizard/steps";
 import type { PageCrumb } from "./crumb";
 import { Logo } from "./Logo";
@@ -72,6 +73,7 @@ export function crumbsFor(pathname: string, item: string | null = null, file: st
 
 function Breadcrumbs({ crumb }: { crumb: PageCrumb }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const runsSearch = useRunsSearch();
   const crumbs = crumbsFor(pathname, crumb.item, crumb.file, crumb.parents);
   return (
     <nav aria-label="Breadcrumb" className="sp-crumbs">
@@ -81,7 +83,7 @@ function Breadcrumbs({ crumb }: { crumb: PageCrumb }) {
             {i > 0 && <Icon name="chevronRight" />}
             {crumb.to ? (
               // exact: a section crumb above the page is never "current" (UX-PAR-06)
-              <Link to={crumb.to as To} search={crumb.search as never} activeOptions={{ exact: true }}>
+              <Link to={crumb.to as To} search={(crumb.to === "/runs" ? runsSearch : crumb.search) as never} activeOptions={{ exact: true }}>
                 {crumb.label}
               </Link>
             ) : (
