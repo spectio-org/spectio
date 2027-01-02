@@ -3597,3 +3597,13 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
     - small touch targets of the task filters on the phone.
 - **Recommendation:** the runs that failed before their first task first, then the notifications (grouped by day, each with its cause).
 - **State:** open (the five points above).
+
+### #295 · Runs list, Summary and Graph redone (Thomas, 2027-01-02)
+
+- **Asked by Thomas:** the Runs page is not pretty or clear enough and its filters are scattered; the Summary is busy and its stages unclear, and it should be the first tab; the graph is too dense for many pipelines; the list forgets its filters, selection and place.
+- **Done on my recommendation** (rule of 2026-12-27, layouts included), each from a comparison board:
+    - Runs list: `Proposal-RunsList-A`, option A, one line of controls and one Filter sheet (B, a column of filters at the left, set aside: a second column beside the sidebar);
+    - Summary: `Proposal-Summary-A`, option A, one table of the stages on the run's time axis (B, a path of numbered stops, set aside: no time, and it scrolls past 8 stages);
+    - Graph: `Proposal-Graph-A`, option A, the stages, then the steps of one of them (B, a metro map, and C, a list with rails, set aside); the earlier zoomable map stays in the menu as "Free map";
+    - the list opens as it was left, and a run opens on its Summary.
+- **State:** open, for Thomas to look at the three pages and say if an option he prefers was set aside.
