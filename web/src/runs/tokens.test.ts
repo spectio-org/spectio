@@ -23,6 +23,13 @@ test("run-c.css writes no raw px for spacing, radius or font size, and no hex co
   expect(runC.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba?\(/);
 });
 
+const stages = readFileSync("src/runs/stage-table.css", "utf8");
+
+test("stage-table.css writes no raw px for spacing, radius or font size, and no hex colour", () => {
+  expect(rawPx(stages)).toEqual([]);
+  expect(stages.replace(/\/\*[\s\S]*?\*\//g, "")).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba?\(/);
+});
+
 // CR-P3UI19B-01: the side that carries the 4 px rail is lg + 4 px, not a snapped step, so cards
 // with the same layout match and the run card's row-hit offset (-lg) still clears the rail.
 test("the side that carries the rail is lg + 4 px", () => {
@@ -36,9 +43,6 @@ test("the side that carries the rail is lg + 4 px", () => {
   expect(rule(".sp-cards li > a")).toContain(`padding: ${lg} ${lg} ${lg} ${rail};`);
   expect(rule(".sp-why")).toContain(`padding: ${lg} ${lg} ${lg} ${rail};`);
   expect(rule(".sp-row-card")).toContain(`var(--mantine-spacing-md) ${rail};`);
-  expect(rule(".sp-run-head")).toMatch(/padding: calc\(var\(--mantine-spacing-lg\) \+ 4px\) /);
-  const phone = css.slice(css.indexOf(".sp-run-head {", css.indexOf(".sp-run-head {") + 1));
-  expect(phone.slice(0, phone.indexOf("}"))).toContain(`padding: ${rail} ${lg} ${lg};`);
   expect(rule(".sp-row-hit")).toContain("calc(-1 * var(--mantine-spacing-lg));");
 });
 

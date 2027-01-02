@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { readRunsPlace } from "./runsPlace";
 import { type ReactNode, type Ref, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { type Process, type RunDetail, type ServerVersion, type Stage, setPinned } from "../api";
+import { type Process, type RunDetail, type ServerVersion, setPinned } from "../api";
 import { runEnvName, summary as envSummary } from "../environments/fields";
 import { Icon } from "../icons";
 import { LiveStatus } from "../live";
@@ -14,41 +14,38 @@ import { LayoutContext, PhoneTitle, usePhone } from "../shell/layout";
 import { type CopyItem, CopyButton, useCopyStatus } from "./CopyMenu";
 import { DeleteRuns } from "./DeleteRuns";
 import { extrasFacts } from "./RunDetailExtras";
-import { ResumeAction } from "./ResumeDialog";
-import { KpiStrip, StageProgress } from "./RunOverview";
+import { ResumeAction, canResume } from "./ResumeDialog";
 import { Ago } from "../shell/Ago";
 import { ShareButton, SharedWith, useOwns, useShares } from "./RunSharing";
 import { Progress, StateWord, runName } from "./RunState";
 import { SegBar } from "./RunVisuals";
 import { TargetLine } from "./target";
 import { usedValues } from "./usedParams";
-import { duration, engineName, executorLabel, isTerminal, plural, runWord, shortId, stagesLine, sum, tone, words } from "./stateWord";
+import { duration, engineName, executorLabel, isTerminal, plural, runWord, shortId, sum, tone, words } from "./stateWord";
 
 // The run header that every tab of the run shares (ui-spec §4.4 run tools note; LiteRunDetail;
-// UX-PAR-19, 21 and 22): the state bar, the engine's mark tile, the name and short ID, the state
-// line, the actions, then the facts and the task counts. The actions (UI-09; ui-spec §12.4, §12.5):
-// one primary chosen by the state (Cancel run, Resume, or Copy to a new launch), then a "More
-// actions" menu with the rest: Copy to a new launch, Pin or Unpin, the Copy items and, once ended,
-// Delete… last (FU-P3-115b). On the phone the primary sits in the bar pinned above the tab bar.
+// UX-PAR-19, 21 and 22): the engine's mark tile, the name and state, one line of counts and times,
+// the pipeline and engine, the actions, and for a run that is live or not complete its progress bar.
+// The facts sit under the Summary (RunFacts). The actions (UI-09; ui-spec §12.4, §12.5): one primary
+// chosen by the state (Cancel run, Resume, or Copy to a new launch), then a "More actions" menu with
+// the rest: Copy to a new launch, Pin or Unpin, the Copy items and, once ended, Delete… last
+// (FU-P3-115b). On the phone the primary sits in the bar pinned above the tab bar.
 
-/** The chips under the facts: the states with tasks, failed and retried always once the run has a
- * task (UX-PAR-22; #353: a run where no job ran shows no "0 failed" nor "0 retried"). A chip
- * with a `filter` (a Tasks tab filter's label) opens the Tasks tab on it (P3-parD). */
+/** The counts under the bar: the states with tasks beside the done ones, retried when above zero. A
+ * chip with a `filter` (a Tasks tab filter's label) opens the Tasks tab on it (P3-parD). */
 export function taskChips(run: RunDetail, processes: Process[]): { label: string; n: number; tone: string; filter?: string }[] {
   const c = run.task_counts;
   const chips = [
-    { label: "succeeded", n: sum(c, "succeeded"), tone: "succeeded", always: false, filter: "Succeeded" },
-    { label: "running", n: sum(c, "running"), tone: "running", always: false, filter: "Running" },
-    { label: "queued", n: sum(c, "submitted"), tone: "queued", always: false, filter: "Queued" },
-    { label: "pending", n: sum(c, "pending"), tone: "queued", always: false, filter: "Pending" },
-    { label: "failed", n: sum(c, "failed"), tone: "failed", always: true, filter: "Failed" },
-    { label: "retried", n: processes.reduce((n, p) => n + p.retries, 0), tone: "review", always: true },
-    { label: "cached", n: sum(c, "cached", "stored"), tone: "cached", always: false },
-    { label: "aborted", n: sum(c, "aborted"), tone: "cancelled", always: false },
-    { label: "not scheduled", n: sum(c, "not_scheduled"), tone: "cancelled", always: false },
+    { label: "failed", n: run.summary.tasks.failed, tone: "failed", filter: "Failed" },
+    { label: "running", n: sum(c, "running"), tone: "running", filter: "Running" },
+    { label: "queued", n: sum(c, "submitted"), tone: "queued", filter: "Queued" },
+    { label: isTerminal(run.state) ? "not run" : "pending", n: sum(c, "pending"), tone: "queued", filter: "Pending" },
+    { label: "retried", n: processes.reduce((n, p) => n + p.retries, 0), tone: "review" },
+    { label: "cached", n: sum(c, "cached", "stored"), tone: "cached" },
+    { label: "aborted", n: sum(c, "aborted"), tone: "cancelled" },
+    { label: "not scheduled", n: sum(c, "not_scheduled"), tone: "cancelled" },
   ];
-  const hasTask = Object.values(c).some((n) => n > 0);
-  return chips.filter((chip) => (chip.always && hasTask) || chip.n > 0);
+  return chips.filter((chip) => chip.n > 0);
 }
 
 /** A driven run's directory, runs_root/<run id> (runner/rundir.py); a run from a terminal has its
@@ -214,11 +211,29 @@ function Facts({ run, server }: { run: RunDetail; server: ServerVersion | null }
   );
 }
 
+const NOT_RECORDED: Record<string, string> = { commit: "Git commit" }; // the others read as they are
+
+/** The facts of the run, folded at the bottom of the Summary; open for a run with no task, where
+ * they are what there is to read. A choice is not remembered (ui-spec §12.7, inbox #161). */
+export function RunFacts({ run, server, open }: { run: RunDetail; server: ServerVersion | null; open: boolean }) {
+  return (
+    <FoldSection id="facts" icon="info" title="Facts" summary="When, where, versions, directories" defaultOpen={open} card>
+      <Facts run={run} server={server} />
+      {run.not_recorded && run.not_recorded.length > 0 && (
+        <ul className="sp-legend" aria-label="What this run did not record">
+          {run.not_recorded.map((g) => (
+            <li key={g.item}>{`${NOT_RECORDED[g.item] ?? g.item} not recorded: ${g.reason}`}</li>
+          ))}
+        </ul>
+      )}
+    </FoldSection>
+  );
+}
+
 const RESUMABLE = new Set(["failed", "cancelled"]);
 
 interface Props {
   run: RunDetail;
-  stages: Stage[];
   processes: Process[];
   server: ServerVersion | null;
   titleRef: Ref<HTMLHeadingElement>;
@@ -229,11 +244,9 @@ interface Props {
   onChip: (filter: string) => void;
   /** The run as `PATCH /runs/{id}` answered it (Pin, Unpin). */
   onRun: (run: RunDetail) => void;
-  /** The Summary tab is shown: Facts start open there, folded on the other tabs (ui-spec §12.7). */
-  summaryTab: boolean;
 }
 
-export function RunHeader({ run, stages, processes, server, titleRef, canCancel, onCancel, cancelError, onChip, onRun, summaryTab }: Props) {
+export function RunHeader({ run, processes, server, titleRef, canCancel, onCancel, cancelError, onChip, onRun }: Props) {
   const phone = usePhone();
   const { headSlot } = useContext(LayoutContext);
   const navigate = useNavigate();
@@ -265,7 +278,11 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
   // Failed and Cancelled add Resume, every ended state Copy to a new launch; a run started from a
   // terminal has neither (ui-spec §4.4 run tools note, header actions)
   const launched = run.origin !== "cli-observed";
-  const resumable = launched && RESUMABLE.has(run.state);
+  // a run that failed before any task, or that the server will not resume, is copied to a new launch;
+  // its failure card has the Resume, or the reason
+  const early = run.state === "failed" && run.summary.tasks.total === 0;
+  const refused = run.state === "failed" && !canResume(run);
+  const resumable = launched && RESUMABLE.has(run.state) && !early && !refused;
   const relaunch = launched && ended;
   const relaunchLink = (props: Record<string, unknown>) => <Link to="/launch" search={{ from: run.id }} {...props} />;
   // the one primary, by state (ui-spec §12.4); Cancel run is not filled: it stops the run
@@ -281,71 +298,83 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
     </Button>
   ) : null;
   const { unit, units, Units } = words(run.workflow.engine);
-  const line = stagesLine(stages);
-  const failed = run.summary.tasks.failed;
+  const all = run.summary.tasks;
   const w = run.workflow;
   const pipeline = [w.name, w.version].filter(Boolean).join(" ") || w.location;
   const engine = [engineName(w.engine), w.engine_version].filter(Boolean).join(" ");
-  const summary = [pipeline, engine, `head ${headWord(run).toLowerCase()}`].join(" · ");
-  const state = (
-    <>
-      <StateWord state={run.state} />
-      {line && <span>{line}</span>}
-    </>
-  );
-  // a run that has not started has no progress and no duration: one "Not started", not "— · —";
-  // a `preparing` run (api §5.16) says the step its preparation is on, and a started one, until
-  // its first task, the step its head is on
-  // one line of figures over the segmented bar; on the phone without "ended", which Facts has
-  const progress = (
-    <>
+  const state = <StateWord state={run.state} />;
+  // one line of counts and times; a `preparing` run (api §5.16) says the step its preparation is on,
+  // and a started one, until its first task, the step its head is on
+  const took = run.started_at ? duration(run.started_at, run.ended_at) : null;
+  const when = (
+    <p className="sp-run-when">
       {run.state === "preparing" || run.preparing_step ? (
         <span>{run.preparing_step ?? "Preparing the pipeline"}</span>
-      ) : run.started_at || run.summary.tasks.total ? (
-        <>
+      ) : !ended ? (
+        run.started_at ? (
           <span>
-            {run.summary.tasks.total ? (
-              <Progress done={run.summary.tasks.done} total={run.summary.tasks.total} lower={run.summary.tasks.lower_bound} unit={units} />
-            ) : (
-              ended ? `Stopped before the first ${words(run.workflow.engine).unit}` : `No ${units} yet`
-            )}
-            {failed > 0 && ` · ${failed} failed`}
+            Started <Ago iso={run.started_at} />
+            {!all.total && ` · No ${units} yet`}
           </span>
-          {run.started_at && <span>{duration(run.started_at, run.ended_at)}</span>}
-        </>
+        ) : (
+          <span>Not started</span>
+        )
       ) : (
-        <span>Not started</span>
+        <span>
+          {run.state === "succeeded"
+            ? `${plural(all.total, unit, units)}${took ? ` in ${took}` : ""}`
+            : !all.total
+              ? `Stopped before the first ${unit}${took ? `, after ${took}` : ""}`
+              : `Stopped${took ? ` after ${took}` : ""}`}
+          , ended <Ago iso={run.ended_at} />
+        </span>
       )}
-      {!ended ? <LiveStatus /> : !phone && <span>ended <Ago iso={run.ended_at} /></span>}
-    </>
+      {!ended && <LiveStatus />}
+    </p>
   );
-  // the legend of the progress bar: the counts by state, each one a button to its tasks (P3-parD)
-  const legend = (
-    <div className="sp-chips-row">
-      <ul className="sp-counts" aria-label={`${Units} by state`}>
-        {taskChips(run, processes).map((chip) =>
-          chip.filter ? (
-            <li key={chip.label}>
-              <button
-                type="button"
-                className="sp-chip sp-chip-button"
-                data-tone={chip.tone}
-                aria-label={`Show the ${plural(chip.n, `${chip.label} ${unit}`, `${chip.label} ${units}`)}`}
-                onClick={() => onChip(chip.filter!)}
-              >
-                {chip.n} {chip.label}
-              </button>
-            </li>
-          ) : (
-            <li key={chip.label} className="sp-chip" data-tone={chip.tone}>
-              {chip.n} {chip.label}
-            </li>
-          ),
+  // the bar only while it says something: a live run, or one that did not complete
+  const bar = all.total > 0 && (!ended || all.done < all.total || all.failed > 0);
+  const chips = taskChips(run, processes);
+  const progress = (bar || chips.length > 0) && (
+    <div className="sp-run-progress">
+      {bar && <SegBar counts={run.task_counts} lower={all.lower_bound} size="lg" of={all.total} />}
+      <div className="sp-run-progress-line">
+        {bar && (
+          <strong>
+            <Progress done={all.done} total={all.total} lower={all.lower_bound} unit={units} /> done
+          </strong>
         )}
-      </ul>
+        {chips.length > 0 && (
+          <ul className="sp-counts" aria-label={`${Units} by state`}>
+            {chips.map((chip) =>
+              chip.filter ? (
+                <li key={chip.label}>
+                  <button
+                    type="button"
+                    className="sp-chip sp-chip-button"
+                    data-tone={chip.tone}
+                    aria-label={`Show the ${plural(chip.n, `${chip.label} ${unit}`, `${chip.label} ${units}`)}`}
+                    onClick={() => onChip(chip.filter!)}
+                  >
+                    {chip.n} {chip.label}
+                  </button>
+                </li>
+              ) : (
+                <li key={chip.label} className="sp-chip" data-tone={chip.tone}>
+                  {chip.n} {chip.label}
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+      </div>
     </div>
   );
-  const all = run.summary.tasks;
+  const line = (
+    <p className="sp-run-line">
+      {[pipeline, engine, ...run.profiles].join(" · ")} · run <span className="sp-mono">{shortId(run.id)}</span>
+    </p>
+  );
   return (
     <>
       {!phone &&
@@ -365,8 +394,8 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
           </div>,
           headSlot,
         )}
-      <header className="sp-card sp-run-head" data-tone={tone(run.state)}>
-        {/* The phone: the name and state line in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
+      <header className="sp-run-head" data-tone={tone(run.state)}>
+        {/* The phone: the name and state in the top bar, with the way back (MLiteRunDetail; UX-PAR-08). */}
         <PhoneTitle title={runName(run)} sub={state} back={{ to: "/runs", label: "Runs" }} titleRef={titleRef} />
         {/* the phone: the name is in the top bar, so the target comes first, the card's full width */}
         {phone && run.target && <TargetLine target={run.target} />}
@@ -376,34 +405,22 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
               <PipelineMark engine={w.engine} name={w.name} size={26} />
             </span>
           )}
-          {phone ? (
-            <div className="sp-grow">
-              <strong className="sp-run-pipeline">{pipeline}</strong>
-              <span className="sp-muted">{[engine, ...run.profiles].join(" · ")}</span>
-              <SharedWith shares={shares} />
-              <p className="sp-sub">
-                <span>
-                  Run <span className="sp-mono">{shortId(run.id)}</span>
-                </span>
-              </p>
-            </div>
-          ) : (
-            <div className="sp-grow">
+          <div className="sp-grow">
+            {!phone && (
               <div className="sp-title-row">
                 <h1 ref={titleRef} tabIndex={-1} className="sp-page-title">
                   {runName(run)}
                 </h1>
                 <span className="sp-run-state" data-tone={tone(run.state)}>
-                  <StateWord state={run.state} />
+                  {state}
                 </span>
-                <span className="sp-id">{shortId(run.id)}</span>
               </div>
-              {run.target && <TargetLine target={run.target} />}
-              <p className="sp-run-line">{[pipeline, engine, ...run.profiles].join(" · ")}</p>
-              <SharedWith shares={shares} />
-              {line && <p className="sp-sub sp-page-sub">{line}</p>}
-            </div>
-          )}
+            )}
+            {!phone && run.target && <TargetLine target={run.target} />}
+            {when}
+            {line}
+            <SharedWith shares={shares} />
+          </div>
           <div className="sp-run-actions">
             <Menu position="bottom-end" withinPortal returnFocus middlewares={{ flip: true, shift: true }}>
               <Menu.Target>
@@ -444,8 +461,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
           </div>
         </div>
         {phone && primary && <div className="sp-run-bar">{primary}</div>}
-        <StageProgress run={run} stages={stages} headline={progress} legend={legend} />
-        {!phone && <KpiStrip run={run} processes={processes} />}
+        {progress}
         {ended && (
           <DeleteRuns
             runs={[run]}
@@ -460,21 +476,6 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
         )}
         {cancelError && <p role="alert">Cancel failed: {cancelError}</p>}
         {pinError && <p role="alert">Pin failed: {pinError}</p>}
-        {/* folded on the tabs other than Summary; there a choice is not remembered (ui-spec §12.7).
-            A failed run starts folded too: the failure has its own place, "Why it failed", and the
-            facts are the second question, not the first (inbox #161) — and no remembered choice
-            overrides it, so it is folded every time the run is opened. */}
-        <FoldSection
-          key={summaryTab ? "summary" : "tab"}
-          id="facts"
-          screen={summaryTab && run.state !== "failed" ? "run" : undefined}
-          icon="info"
-          title="Facts"
-          summary={summary}
-          defaultOpen={false}
-        >
-          <Facts run={run} server={server} />
-        </FoldSection>
       </header>
     </>
   );

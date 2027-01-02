@@ -54,6 +54,8 @@ test("with the flag, the Graph tab draws every step as a button that says its st
   const mock = mocks();
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Graph" }));
+  await userEvent.click(await screen.findByRole("button", { name: "More" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Free map" }));
   const bwa = await screen.findByRole("button", { name: "BWA, process, Running, 2 of 4 jobs done", hidden: true });
   expect(bwa.tagName).toBe("BUTTON");
   expect(bwa.querySelector(".sp-gnode-label")).toHaveTextContent("BWA"); // its own box, for the ellipsis
@@ -176,7 +178,7 @@ test("the graph is refetched on a live frame", async () => {
 test("on the phone the Graph tab opens on the List", async () => {
   viewport(390);
   mocks();
-  app(`/runs/${ID}?tab=graph`);
+  app(`/runs/${ID}?tab=graph&view=map`);
   // one card per step: its name and state word, then jobs, duration and what it runs after
   const list = await screen.findByRole("list", { name: "Graph as a list" });
   expect(screen.queryByRole("table")).toBeNull();
@@ -268,7 +270,7 @@ const bwaOnMap = () => screen.findByRole("button", { name: "BWA, process, Runnin
 
 test("a click opens the step's details beside the map; double-click or the fold button folds its subworkflow", async () => {
   mocks();
-  const router = app(`/runs/${ID}?tab=graph`);
+  const router = app(`/runs/${ID}?tab=graph&view=map`);
   // click events only: d3-zoom's mousedown handler needs a window jsdom's user-event does not give
   fireEvent.click(await bwaOnMap(), { detail: 1 });
   await waitFor(() => expect(router.state.location.search).toMatchObject({ node: `${P}ALIGN:BWA` }));
@@ -295,7 +297,7 @@ test("a right-click shows the step's code by the node; Escape closes it and focu
   const mock = mocks(["graph_view"], {
     "/api/v1/workflows:source": { file: "modules/bwa/main.nf", line: 3, code: "process BWA {\n  script: 'bwa mem'\n}", truncated: false },
   });
-  app(`/runs/${ID}?tab=graph`);
+  app(`/runs/${ID}?tab=graph&view=map`);
   const bwa = await bwaOnMap();
   fireEvent.contextMenu(bwa);
   const card = await screen.findByRole("dialog", { name: "Code of BWA" });
@@ -434,7 +436,7 @@ test("Focus at the Subworkflow level opens the group and shows only its steps (C
 
 test("a step folded away after it was opened dims nothing on the map (CR-01)", async () => {
   mocks();
-  app(`/runs/${ID}?tab=graph&node=${encodeURIComponent(`${P}ALIGN:BWA`)}&fold=sub:${P}ALIGN`);
+  app(`/runs/${ID}?tab=graph&view=map&node=${encodeURIComponent(`${P}ALIGN:BWA`)}&fold=sub:${P}ALIGN`);
   await screen.findByRole("group", { name: "Graph view" });
   await waitFor(() => expect(document.querySelectorAll(".sp-gnode").length).toBeGreaterThan(0));
   expect(document.querySelectorAll(".sp-gnode[data-dim]")).toHaveLength(0);
@@ -500,7 +502,7 @@ test("at the Subworkflow level, a step listed in a group's sheet opens that grou
 
 test("a click on the empty map closes what is open and clears the lit steps", async () => {
   mocks();
-  const router = app(`/runs/${ID}?tab=graph`);
+  const router = app(`/runs/${ID}?tab=graph&view=map`);
   fireEvent.click(await bwaOnMap(), { detail: 1 });
   await screen.findByRole("complementary", { name: "BWA (process)" });
   fireEvent.click(document.querySelector(".react-flow__pane")!);
@@ -608,7 +610,7 @@ test("a job's chart of many jobs has one tab stop, and the arrow keys move along
 
 test("a step on the map shows its card on hover, with its name and state; the fit button is there", async () => {
   mocks();
-  app(`/runs/${ID}?tab=graph`);
+  app(`/runs/${ID}?tab=graph&view=map`);
   const bwa = await bwaOnMap();
   fireEvent.mouseEnter(bwa.closest(".sp-gnode")!);
   const card = await waitFor(() => document.querySelector(".sp-gtip")!);
@@ -621,7 +623,7 @@ test("a step on the map shows its card on hover, with its name and state; the fi
 
 test("the toolbar's icon buttons are named; Escape in the Display settings closes them only, not the details panel", async () => {
   mocks();
-  app(`/runs/${ID}?tab=graph&node=${encodeURIComponent(`${P}ALIGN:BWA`)}`);
+  app(`/runs/${ID}?tab=graph&view=map&node=${encodeURIComponent(`${P}ALIGN:BWA`)}`);
   await screen.findByRole("complementary", { name: "BWA (process)" });
   const tools = screen.getByRole("group", { name: "Graph view" });
   for (const name of ["Map", "List", "Auto-fold", "Unfold all", "Legend", "Export", "Full screen"]) expect(within(tools).getByRole("button", { name })).toBeInTheDocument();
@@ -642,7 +644,7 @@ test("the toolbar's icon buttons are named; Escape in the Display settings close
 
 test("Escape in the Export menu closes the menu only, not the details panel", async () => {
   mocks();
-  app(`/runs/${ID}?tab=graph&node=${encodeURIComponent(`${P}ALIGN:BWA`)}`);
+  app(`/runs/${ID}?tab=graph&view=map&node=${encodeURIComponent(`${P}ALIGN:BWA`)}`);
   await screen.findByRole("complementary", { name: "BWA (process)" });
   await userEvent.click(screen.getByRole("button", { name: "Export" }));
   const item = await screen.findByRole("menuitem", { name: "SVG" });

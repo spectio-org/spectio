@@ -82,7 +82,7 @@ const browser = () => screen.findByRole("region", { name: "Browse all results" }
 
 test("the header strip: the directory with Copy, Browse all results, the figures and the files by type", async () => {
   detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await section();
   expect(within(results).getByText(ROOT)).toBeInTheDocument();
   expect(within(results).getByRole("button", { name: "Copy the results directory" })).toBeInTheDocument();
@@ -100,7 +100,7 @@ test("the header strip: the directory with Copy, Browse all results, the figures
 
 test("a cut count says its figures are a lower bound", async () => {
   detail({}, { ...LISTING, summary: { ...LISTING.summary, partial: true } });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await section();
   expect(await within(results).findByText("Spectio counts the first 10,000 entries of the directory: the figures are a lower bound.")).toBeInTheDocument();
   expect(within(results).getByText("Files").nextElementSibling).toHaveTextContent("at least 1,284");
@@ -109,7 +109,7 @@ test("a cut count says its figures are a lower bound", async () => {
 test("reports are cards: MultiQC first and wide, Nextflow's own by kind, a folder of plain reports as one card", async () => {
   const user = userEvent.setup();
   detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const part = await reports();
   const multiqc = await within(part).findByRole("link", { name: "Open the MultiQC report" });
   expect(multiqc.getAttribute("href")).toBe(`/runs/${ID}/report?path=${encodeURIComponent("multiqc/multiqc_report.html")}`);
@@ -140,7 +140,7 @@ test("reports are cards: MultiQC first and wide, Nextflow's own by kind, a folde
 
 test("the sandbox note does not promise working reports: MultiQC's scripts stop there (CR-P3T32B-02)", async () => {
   detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const part = await reports();
   await within(part).findByRole("link", { name: "Open the MultiQC report" });
   expect(within(part).queryByText(/their scripts run/)).toBeNull();
@@ -157,7 +157,7 @@ test("the sandbox note does not promise working reports: MultiQC's scripts stop 
 
 test("with no MultiQC report listed, the note says nothing of MultiQC or Download (CR-P3T32B-04, SEC-P3T32B-04)", async () => {
   detail({}, { ...LISTING, reports: LISTING.reports.filter((r) => !r.path.endsWith("multiqc_report.html")) });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const part = await reports();
   await within(part).findByRole("link", { name: "Open the report Execution report" });
   await userEvent.click(within(part).getByRole("button", { name: "About the report viewer" }));
@@ -168,19 +168,19 @@ test("with no MultiQC report listed, the note says nothing of MultiQC or Downloa
 
 test("a failed nf-core run with no MultiQC report says so; a running one says it comes at the end", async () => {
   detail({ state: "failed" }, { ...LISTING, reports: [] });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   expect(await within(await reports()).findByText("No MultiQC report: the run failed before it")).toBeInTheDocument();
 });
 
 test("a running nf-core run: MultiQC is written at the end of the run", async () => {
   detail({ state: "running" }, { ...LISTING, reports: [] });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   expect(await within(await reports()).findByText("written at the end of the run")).toBeInTheDocument();
 });
 
 test("a results directory that does not exist yet says so, with no reports nor folders", async () => {
   detail({ state: "running" }, { ...LISTING, exists: false, entries: [], reports: [], summary: null });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   expect(await within(await section()).findByText("The results directory does not exist yet")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Reports" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Output folders" })).toBeNull();
@@ -189,7 +189,7 @@ test("a results directory that does not exist yet says so, with no reports nor f
 test("output folders are cards: counts, size, main types and first names; in the tab one opens the explorer there", async () => {
   const user = userEvent.setup();
   const mock = detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const part = await folders();
   const card = await within(part).findByRole("button", { name: /^Browse fastqc\/, 48 files · 32 MiB · modified / });
   expect(card).toHaveTextContent("24 html");
@@ -212,7 +212,7 @@ test("output folders are cards: counts, size, main types and first names; in the
 test("the explorer: a folder row opens in place, the type filter and the column sort", async () => {
   const user = userEvent.setup();
   detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const explorer = await browser();
   const table = await within(explorer).findByRole("grid", { name: "results" });
   // the grid's Name cells, in row order (AG Grid, ui-spec §4.13)
@@ -234,7 +234,7 @@ test("the explorer: a folder row opens in place, the type filter and the column 
 test("Browse all results opens the explorer at the root and moves the focus there", async () => {
   const user = userEvent.setup();
   detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await section();
   await user.click(within(results).getByRole("button", { name: "Browse all results" }));
   const explorer = await browser();
@@ -244,7 +244,7 @@ test("Browse all results opens the explorer at the root and moves the focus ther
 
 test("before a run has succeeded, the Summary's section links to the results page instead", async () => {
   detail({ state: "running" });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await section();
   expect(within(results).getByRole("link", { name: "Browse all results" }).getAttribute("href")).toBe(`/runs/${ID}/results`);
   const card = await within(await folders()).findByRole("link", { name: /^Browse fastqc\// });
@@ -255,7 +255,7 @@ test("before a run has succeeded, the Summary's section links to the results pag
 
 test("a listing without a summary still shows the folders, from the listing", async () => {
   detail({}, { ...LISTING, summary: null });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const part = await folders();
   expect(await within(part).findByRole("button", { name: /^Browse pipeline_info\/, modified / })).toBeInTheDocument();
   expect(within(await section()).queryByText("Files")).toBeNull();
@@ -263,7 +263,7 @@ test("a listing without a summary still shows the folders, from the listing", as
 
 test("no results directory to show: the word for an outdir Spectio refuses or none (CR-P3T31-09 r3)", async () => {
   const mock = detail({ results_dir: null });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await section();
   expect(results).toHaveTextContent(
     "No results directory to show: the run sets no outdir, or one Spectio does not show (one that holds the runs or your home directory, a hidden or engine folder, or a path with ..).",
@@ -273,7 +273,7 @@ test("no results directory to show: the word for an outdir Spectio refuses or no
 
 test("a run started from a terminal has no Results section", async () => {
   detail({ origin: "cli-observed" });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByRole("region", { name: "Results and reports" })).toBeNull();
 });
@@ -367,7 +367,7 @@ test("Back from the browser goes to the run's Summary", async () => {
 
 test("Send to depictio is hidden until #361 (Thomas, 2026-12-08)", async () => {
   detail();
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await section();
   expect(within(results).queryByRole("button", { name: "Send to depictio" })).toBeNull();
 });
@@ -393,7 +393,7 @@ const SAMPLE = {
 test("a sample's provenance is one row, with a copyable digest and its outputs behind a button", async () => {
   const user = userEvent.setup();
   detail({}, LISTING, { samples: [SAMPLE], warnings: ["HG00733/config/x: line 3 not read"] });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   const results = await screen.findByRole("region", { name: "Provenance" });
   expect(await within(results).findByRole("heading", { name: "Provenance" })).toBeInTheDocument();
   expect(within(results).getByText("HG00733")).toBeInTheDocument();
@@ -416,7 +416,7 @@ test.each([
   ["a 404", undefined],
 ])("no Provenance block with %s", async (_name, provenance) => {
   const mock = detail({}, LISTING, provenance);
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?tab=results`);
   await within(await reports()).findByRole("link", { name: "Open the MultiQC report" });
   await waitFor(() => expect(fetched(mock)).toContain(`${URL_}/provenance`));
   expect(screen.queryByRole("heading", { name: "Provenance" })).toBeNull();

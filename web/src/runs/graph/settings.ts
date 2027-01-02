@@ -1,4 +1,4 @@
-// The Graph tab's URL state (?tab=graph&level=&layout=&overlay=&show=&q=&node=&fold=&focus=&hide=), so a view of
+// The Graph tab's URL state (?tab=graph&view=&level=&layout=&overlay=&show=&q=&node=&fold=&focus=&hide=), so a view of
 // the graph can be linked and reloaded; anything unknown falls back to the defaults.
 import type { GraphLayout, GraphLevel, GraphOverlay } from "./types";
 
@@ -24,7 +24,11 @@ export const OVERLAYS: { value: GraphOverlay; label: string }[] = [
   { value: "critical", label: "Critical path" },
 ];
 
+/** The tab's view: the open stage, every stage's steps, or the free map (and its List). */
+export type GraphViewKind = "stages" | "all" | "map";
+
 export interface GraphSettings {
+  view: GraphViewKind;
   level: GraphLevel;
   layout: GraphLayout;
   overlay: GraphOverlay;
@@ -40,12 +44,13 @@ export interface GraphSettings {
 }
 
 /** The URL keys that differ from the defaults; `phone` opens on the List. */
-export type GraphSearch = Partial<{ level: GraphLevel; layout: GraphLayout; overlay: GraphOverlay; show: "map" | "list"; q: string; node: string; fold: string; focus: string; hide: string }>;
+export type GraphSearch = Partial<{ view: GraphViewKind; level: GraphLevel; layout: GraphLayout; overlay: GraphOverlay; show: "map" | "list"; q: string; node: string; fold: string; focus: string; hide: string }>;
 
 const pick = <T extends string>(list: { value: T }[], v: unknown): T | undefined => list.find((x) => x.value === v)?.value;
 
 export function graphSearch(search: Record<string, unknown>): GraphSearch {
   const out: GraphSearch = {};
+  if (search.view === "all" || search.view === "map") out.view = search.view;
   const level = pick(LEVELS, search.level);
   const layout = pick(LAYOUTS, search.layout);
   const overlay = pick(OVERLAYS, search.overlay);
@@ -62,7 +67,10 @@ export function graphSearch(search: Record<string, unknown>): GraphSearch {
 }
 
 export function settingsOf(search: GraphSearch, phone: boolean): GraphSettings {
+  // a link made for the map (a level, a layout, a folded or focused group, the List) opens it
+  const mapped = !!(search.level || search.layout || search.fold || search.focus || search.hide || search.show);
   return {
+    view: search.view ?? (mapped ? "map" : "stages"),
     level: search.level ?? "process",
     layout: search.layout ?? "layered-tb",
     overlay: search.overlay ?? "state",
@@ -77,5 +85,8 @@ export function settingsOf(search: GraphSearch, phone: boolean): GraphSettings {
 
 /** Settings back to URL keys: the defaults are left out (`phone`: List is the default there). */
 export function searchOf(s: GraphSettings, phone: boolean): GraphSearch {
-  return graphSearch({ ...s, show: s.show === (phone ? "list" : "map") ? undefined : s.show, node: s.node ?? undefined, fold: s.fold.join("|") || undefined, focus: s.focus ?? undefined, hide: s.hide.join("|") || undefined });
+  const out = graphSearch({ ...s, view: s.view === "stages" ? undefined : s.view, show: s.show === (phone ? "list" : "map") ? undefined : s.show, node: s.node ?? undefined, fold: s.fold.join("|") || undefined, focus: s.focus ?? undefined, hide: s.hide.join("|") || undefined });
+  // `view=map` is written only when nothing else in the URL says the map
+  if (out.view === "map" && settingsOf({ ...out, view: undefined }, phone).view === "map") delete out.view;
+  return out;
 }

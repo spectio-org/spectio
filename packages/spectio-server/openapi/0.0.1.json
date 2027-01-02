@@ -6287,9 +6287,31 @@
           "efficiency": {
             "$ref": "#/components/schemas/ProcessEfficiency"
           },
+          "first_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Start"
+          },
           "is_checkpoint": {
             "title": "Is Checkpoint",
             "type": "boolean"
+          },
+          "last_end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last End"
           },
           "lower_bound": {
             "title": "Lower Bound",
@@ -16744,6 +16766,23 @@
               ],
               "title": "Group By",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
             }
           },
           {

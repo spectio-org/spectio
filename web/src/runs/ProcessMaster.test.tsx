@@ -45,22 +45,17 @@ function served(processes: unknown[], more: Record<string, unknown> = {}) {
 }
 const panel = (name: string) => screen.findByRole("region", { name: `${name}, selected process` });
 
-test("the first running process is selected, else the first failed, else the first", async () => {
-  served([proc("NF:FASTQC", { succeeded: 4 }), proc("NF:ALIGN", { running: 2, pending: 4 }), proc("NF:SORT", { failed: 1 })]);
-  app(`/runs/${ID}`);
+test("no panel until a step is chosen; Close gives the table its width back", async () => {
+  served([proc("NF:FASTQC", { succeeded: 4 }), proc("NF:ALIGN", { running: 2, pending: 4 })]);
+  const router = app(`/runs/${ID}`);
+  const row = await screen.findByRole("button", { name: "Show process NF:ALIGN" });
+  expect(screen.queryByRole("region", { name: /selected process/ })).toBeNull();
+  await userEvent.click(row);
   expect(await panel("ALIGN")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Show process NF:ALIGN" })).toHaveAttribute("aria-current", "true");
-  expect(screen.getByRole("button", { name: "Show process NF:FASTQC" })).not.toHaveAttribute("aria-current");
-  cleanup();
-  served([proc("NF:FASTQC", { succeeded: 4 }), proc("NF:SORT", { failed: 1, succeeded: 1 })]);
-  app(`/runs/${ID}`);
-  expect(await panel("SORT")).toBeInTheDocument();
-});
-
-test("with nothing running or failed the first process is shown", async () => {
-  served([proc("NF:FASTQC", { succeeded: 4 }), proc("NF:ALIGN", { pending: 4 })]);
-  app(`/runs/${ID}`);
-  expect(await panel("FASTQC")).toBeInTheDocument();
+  expect(row).toHaveAttribute("aria-current", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Close the details" }));
+  await waitFor(() => expect(screen.queryByRole("region", { name: /selected process/ })).toBeNull());
+  expect(router.state.location.search).toEqual({ tab: "summary" });
 });
 
 test("the selection is the URL's ?p=: a row sets it, and a link opens on it", async () => {
@@ -70,19 +65,19 @@ test("the selection is the URL's ?p=: a row sets it, and a link opens on it", as
   await userEvent.click(screen.getByRole("button", { name: "Show process NF:ALIGN" }));
   expect(await panel("ALIGN")).toBeInTheDocument();
   expect(router.state.location.search).toEqual({ p: "NF:ALIGN" });
-  // an unknown ?p= falls back to the default
   expect(screen.getByRole("button", { name: "Show process NF:ALIGN" })).toHaveAttribute("aria-current", "true");
 });
 
-test("an unknown ?p= shows the default process", async () => {
+test("an unknown ?p= shows no panel", async () => {
   served([proc("NF:FASTQC", { succeeded: 4 }), proc("NF:ALIGN", { running: 2 })]);
   app(`/runs/${ID}?p=NF:NOPE`);
-  expect(await panel("ALIGN")).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Show process NF:ALIGN" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: /selected process/ })).toBeNull();
 });
 
 test("the panel shows its counts and resource meters from the process's efficiency", async () => {
   served([proc("NF:ALIGN", { succeeded: 4, running: 1, submitted: 1 }, { efficiency: EFF, retries: 2 })]);
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?p=NF:ALIGN`);
   const p = await panel("ALIGN");
   // done, cached, running, queued and failed: one bar and its legend
   expect(within(p).getByText("4 / 6").parentElement).toHaveTextContent("4 / 6 done");
@@ -97,7 +92,7 @@ test("the panel shows its counts and resource meters from the process's efficien
 
 test("the running, queued and failed tasks are rows that open the job in the same panel, with a breadcrumb back", async () => {
   const mock = served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
-  const router = app(`/runs/${ID}`);
+  const router = app(`/runs/${ID}?p=NF:ALIGN`);
   const p = await panel("ALIGN");
   const table = await within(p).findByRole("grid", { name: "Tasks of ALIGN in flight" });
   await waitFor(() => expect(fetched(mock).some((u) => u.startsWith(`${URL_}/tasks?state=running,submitted,failed&process=NF:ALIGN`))).toBe(true));
@@ -125,7 +120,7 @@ test("the running, queued and failed tasks are rows that open the job in the sam
 
 test("the process's own task table never repeats its name: the tag, or one column per wildcard, identifies a task", async () => {
   served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?p=NF:ALIGN`);
   const p = await panel("ALIGN");
   const table = await within(p).findByRole("grid", { name: "Tasks of ALIGN in flight" });
   expect(within(table).getAllByRole("columnheader").slice(0, 2).map((h) => h.textContent?.trim())).toEqual(["Tag", "State"]);
@@ -143,7 +138,7 @@ test("the process's own task table never repeats its name: the tag, or one colum
     [`${URL_}/tasks`]: { items: [job(1, { cell: "C01", chrom: "chr1", sample: "S1" }), job(2, { cell: "C02", chrom: "chr2", sample: "S1" })], next: null },
     [URL_]: { ...DETAIL, ...run({ workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/p/smk", name: "smk", version: null } }), params: {} },
   });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?p=call_variants`);
   const smk = await within(await screen.findByRole("region", { name: "call_variants, selected rule" })).findByRole("grid", { name: "Jobs of call_variants in flight" });
   expect(within(smk).getAllByRole("columnheader").slice(0, 4).map((h) => h.textContent?.trim())).toEqual(["cell", "chrom", "sample", "State"]);
   expect(within(within(smk).getAllByRole("row")[2]).getAllByRole("gridcell").slice(0, 3).map((c) => c.textContent)).toEqual(["C02", "chr2", "S1"]);
@@ -151,7 +146,7 @@ test("the process's own task table never repeats its name: the tag, or one colum
 
 test("the in-flight tasks are an AG Grid: headers sort, the state rail is the row's tone, no HTML table is left", async () => {
   served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?p=NF:ALIGN`);
   const p = await panel("ALIGN");
   const grid = await within(p).findByRole("grid", { name: "Tasks of ALIGN in flight" });
   expect(p.querySelector("table")).toBeNull();
@@ -170,7 +165,7 @@ test("the in-flight tasks are an AG Grid: headers sort, the state rail is the ro
 
 test("Enter on a task's first cell opens the job, as a click on its button does", async () => {
   served([proc("NF:ALIGN", { running: 1, failed: 1 })]);
-  const router = app(`/runs/${ID}`);
+  const router = app(`/runs/${ID}?p=NF:ALIGN`);
   const grid = await within(await panel("ALIGN")).findByRole("grid", { name: "Tasks of ALIGN in flight" });
   const cell = within(within(grid).getAllByRole("row")[1]).getAllByRole("gridcell")[0];
   act(() => cell.focus());
@@ -197,7 +192,7 @@ test("a task id that is no task of the run says so and leaves the process panel"
 
 test("All tasks goes to the Tasks tab on the process", async () => {
   served([proc("NF:ALIGN", { running: 1 })]);
-  const router = app(`/runs/${ID}`);
+  const router = app(`/runs/${ID}?p=NF:ALIGN`);
   await userEvent.click(await screen.findByRole("button", { name: "Open ALIGN in Tasks" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ tab: "tasks", process: "NF:ALIGN" }));
 });
@@ -207,8 +202,7 @@ test("a row is one line: the state word is its description, not a second line of
   app(`/runs/${ID}`);
   const row = await screen.findByRole("button", { name: "Show process NF:ALIGN" });
   expect(row).toHaveAccessibleDescription("Running");
-  expect(row.querySelector(".sp-prow-note")).toBeNull();
-  expect(row.querySelector(".sp-pdot")).toHaveAttribute("title", "Running");
+  expect(row.querySelector(".sp-sg-mark")).toHaveAttribute("title", "Running");
 });
 
 test("a finished process shows its summary: shortest, median and longest, peak memory, a link to its tasks", async () => {
@@ -216,7 +210,7 @@ test("a finished process shows its summary: shortest, median and longest, peak m
   served([proc("NF:ALIGN", { succeeded: 3 })], {
     [`${URL_}/tasks`]: { items: [timed(1, 60, 1), timed(2, 180, 3), timed(3, 120, 2)], next: null },
   });
-  const router = app(`/runs/${ID}`);
+  const router = app(`/runs/${ID}?p=NF:ALIGN`);
   const p = await panel("ALIGN");
   const summary = await within(p).findByLabelText("ALIGN summary");
   expect(within(summary).getByText("Shortest").nextElementSibling).toHaveTextContent("1 min");
@@ -230,19 +224,21 @@ test("a finished process shows its summary: shortest, median and longest, peak m
 
 test("once the run has ended the panel lists failed tasks, and a process with no job reads 0, not 0 yet", async () => {
   served([proc("NF:ALIGN", { failed: 1, succeeded: 1 }), proc("NF:MERGE", {})], { [URL_]: { ...DETAIL, ...run({ state: "failed", ended_at: "2026-10-25T10:00:00Z" }), params: {} } });
-  app(`/runs/${ID}`);
+  app(`/runs/${ID}?p=NF:ALIGN`);
   const align = await panel("ALIGN");
   expect(within(align).getByRole("heading", { level: 4, name: "Failed tasks" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Show process NF:MERGE" }).closest("li")).toHaveTextContent(/0 tasks(?! yet)/);
+  expect(screen.getByRole("button", { name: "Show process NF:MERGE" }).closest("tr")).toHaveTextContent("Not run");
 });
 
-test("on the phone a process card counts only what is not zero", async () => {
+test("on the phone a row counts only what is not zero, and a step's details are a sheet", async () => {
   viewport(390);
   served([proc("NF:ALIGN", { failed: 1, succeeded: 1 }), proc("NF:SORT", { succeeded: 2 })]);
   app(`/runs/${ID}`);
-  const cards = await screen.findByRole("list", { name: /processes/i });
-  const [align, sort] = ["ALIGN", "SORT"].map((n) => within(cards).getByRole("button", { name: `Open process NF:${n}` }).closest("li")!);
+  const [align, sort] = await Promise.all(["ALIGN", "SORT"].map(async (n) => (await screen.findByRole("button", { name: `Show process NF:${n}` })).closest("tr")!));
   expect(align).toHaveTextContent("1 failed");
   expect(align).not.toHaveTextContent(/running|queued|pending|retried/);
   expect(sort).not.toHaveTextContent(/running|failed/);
+  await userEvent.click(screen.getByRole("button", { name: "Show process NF:ALIGN" }));
+  const sheet = await screen.findByRole("dialog");
+  expect(within(sheet).getByRole("region", { name: "ALIGN, selected process" })).toBeInTheDocument();
 });

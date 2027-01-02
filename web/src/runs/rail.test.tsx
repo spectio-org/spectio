@@ -19,10 +19,6 @@ test("UX-PAR-04: the state rail survives the card and list shadows", () => {
     expect(value, html).toContain("inset 4px 0 0 var(--tone)");
     expect(value, html).toContain("var(--sp-shadow)");
   }
-  // The run header carries the rail as a top bar, as on LiteRunDetail.
-  expect(shadow('<header class="sp-card sp-run-head" data-rail data-tone="running">x</header>')).toContain(
-    "inset 0 4px 0 var(--tone)",
-  );
 });
 
 test("UX-PAR-05: state colours come from the --sp-state-* tokens, light and dark", () => {

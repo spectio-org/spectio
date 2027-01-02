@@ -3591,12 +3591,11 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Choices made without asking** (standing rule of 2026-12-27): the filters are visible from the start; 50 runs per page; the Scope buttons became a filter like the others; the sentence that introduced the Stages card moved to "What the states mean".
 - **Left, each needs a choice or more work:**
     - notifications: hundreds unread on a busy server, with no reason and no grouping;
-    - runs that failed before their first task (291 of 877): most of their page is empty;
-    - a refused Resume is explained twice on a failed run;
     - a module's description and container image are not recorded, so "What ran" cannot show them;
     - small touch targets of the task filters on the phone.
-- **Recommendation:** the runs that failed before their first task first, then the notifications (grouped by day, each with its cause).
-- **State:** open (the five points above).
+- **Done since, with [#295](#295-runs-list-summary-and-graph-redone-thomas-2027-01-02):** the page of a run that failed before its first task, and the refused Resume, now explained once.
+- **Recommendation:** the notifications next (grouped by day, each with its cause).
+- **State:** open (the three points above).
 
 ### #295 · Runs list, Summary and Graph redone (Thomas, 2027-01-02)
 

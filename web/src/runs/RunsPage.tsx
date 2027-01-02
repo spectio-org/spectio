@@ -577,10 +577,11 @@ const PICKER: PickerColumn<RunColumn>[] = [
   { key: "progress", label: "Tasks" },
   { key: "started_at", label: "Started" },
   { key: "duration", label: "Duration" },
+  // drawn only when a run on the page has one (`trail`)
+  { key: "data_from", label: "Data from" },
+  { key: "results_in", label: "Results in" },
   // one value for most rows: a click away, in the table's menu
   { key: "where", label: "Where", defaultVisible: false },
-  { key: "data_from", label: "Data from", defaultVisible: false },
-  { key: "results_in", label: "Results in", defaultVisible: false },
 ];
 const COLUMNS_KEY = "spectio.runs.columns.v2";
 const ORDER_KEY = "spectio.runs.columnOrder.v2";

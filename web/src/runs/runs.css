@@ -362,55 +362,6 @@
   padding: 0;
   list-style: none;
 }
-.sp-stage {
-  margin-bottom: var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow);
-}
-.sp-stage > summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
-  align-items: center;
-  padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
-  cursor: pointer;
-  list-style: none;
-}
-.sp-stage > summary::-webkit-details-marker {
-  display: none;
-}
-.sp-stage-n {
-  width: 18px;
-  color: var(--sp-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.sp-stage-name {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-.sp-stage-name .sp-chip {
-  margin-left: var(--mantine-spacing-sm);
-}
-.sp-stage > summary > .sp-state {
-  flex: 0 0 110px;
-}
-.sp-stage > summary > .sp-done {
-  flex: 0 0 200px;
-}
-/* The chevron turns when the stage is open: the open or closed cue (UX-PAR-24). */
-.sp-chev {
-  display: flex;
-  color: var(--sp-text-faint);
-  transition: transform 0.15s;
-}
-.sp-stage[open] > summary .sp-chev {
-  transform: rotate(180deg);
-}
-.sp-stage > .sp-table-wrap {
-  border-radius: 0 0 var(--mantine-radius-lg) var(--mantine-radius-lg);
-  box-shadow: inset 0 1px 0 var(--sp-line-divider);
-}
 /* one mono size in the log viewer, 12/18 (UI-11) */
 .sp-log {
   max-height: min(60vh, 560px);
@@ -602,7 +553,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-lg);
-  padding: calc(var(--mantine-spacing-lg) + 4px) var(--mantine-spacing-xl) var(--mantine-spacing-lg);
 }
 .sp-run-top {
   display: flex;
@@ -633,21 +583,6 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-}
-.sp-run-head h1 {
-  margin: 0;
-  font-family: var(--sp-font-display);
-  font-size: var(--mantine-h1-font-size);
-  font-weight: 600;
-  line-height: 1.2;
-}
-.sp-run-head > .sp-foldsec {
-  padding-top: var(--mantine-spacing-md);
-  border-top: 1px solid var(--sp-line-divider);
-}
-/* Folded, the Facts title keeps its width: the summary beside it takes the ellipsis (UI-09). */
-.sp-run-head .sp-fold-title {
-  flex-shrink: 0;
 }
 .sp-facts {
   display: grid;
@@ -680,45 +615,16 @@
   margin: 0;
   font-size: var(--mantine-font-size-sm);
 }
-.sp-chips-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  padding-top: var(--mantine-spacing-md);
-  border-top: 1px solid var(--sp-line-divider);
-}
 .sp-chips-label {
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-secondary);
 }
 
-/* Summary: the main column and the aside, side by side from 1200 px (UX-PAR-23). */
-.sp-detail-grid {
-  display: grid;
-  gap: var(--mantine-spacing-xl);
-}
-@media (min-width: 1200px) {
-  .sp-detail-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
-  }
-}
-.sp-aside {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-lg);
-  min-width: 0;
-}
-.sp-intro,
 .sp-legend {
-  margin: 0 0 var(--mantine-spacing-md);
+  margin: var(--mantine-spacing-sm) 0 0;
   font-size: var(--mantine-font-size-sm);
   line-height: 1.5;
   color: var(--sp-text-secondary);
-}
-.sp-legend {
-  margin: var(--mantine-spacing-sm) 0 0;
 }
 .sp-code {
   margin: var(--mantine-spacing-sm) 0;
@@ -733,21 +639,6 @@
   color: var(--sp-text-primary);
   background: var(--sp-surface-raised);
 }
-.sp-params {
-  display: grid;
-  gap: var(--mantine-spacing-sm);
-  margin: 0;
-  font-size: var(--mantine-font-size-sm);
-}
-.sp-params div {
-  display: flex;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-params dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
 /* Bars: "n of m" with an indigo bar when done, running blue otherwise (UX-PAR-24). */
 .sp-done {
   display: inline-flex;
@@ -894,11 +785,6 @@
 .sp-list li[data-rail] {
   box-shadow: inset 4px 0 0 var(--tone), var(--sp-shadow);
 }
-/* The run header: a 4 px bar across the top (LiteRunDetail). */
-.sp-card.sp-run-head[data-rail] {
-  box-shadow: inset 0 4px 0 var(--tone), var(--sp-shadow);
-}
-
 /* UI parity B: the phone's cards and rows instead of tables (ui-spec §4.11; MLiteRuns,
    MLiteRunDetail, MLiteHome; UX-PAR-09 and 10). */
 .sp-run-cards,
@@ -1023,9 +909,6 @@
   .sp-facts dd {
     margin: 0;
   }
-  .sp-run-head {
-    padding: calc(var(--mantine-spacing-lg) + 4px) var(--mantine-spacing-lg) var(--mantine-spacing-lg);
-  }
   /* More actions stays beside the name; the primary sits in the bar pinned above the tab bar,
      full width, opaque (UI-09; ui-spec §4.11, §12.5). The shell's bottom padding leaves it room. */
   .sp-run-bar {
@@ -1060,10 +943,6 @@
   }
   .sp-log-file #log-file-label {
     display: none;
-  }
-  .sp-stage > summary > .sp-state,
-  .sp-stage > summary > .sp-done {
-    flex: 0 1 auto;
   }
 }
 
@@ -1515,41 +1394,8 @@
 .sp-file-select select {
   min-height: 44px;
 }
-.sp-failure {
-  display: grid;
-  gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-lg);
-}
-.sp-failure-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  margin: 0;
-}
-.sp-failure-facts {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-}
-.sp-failure-message {
-  margin: 0;
-  font-family: var(--sp-font-mono);
-  font-size: var(--mantine-font-size-sm);
-  color: var(--sp-state-failed-fg);
-}
-.sp-failure-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  font-size: var(--mantine-font-size-sm);
-}
 .sp-files-button {
   min-height: 44px;
-}
-@media (max-width: 767.98px) {
-  .sp-failure-facts {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* The report viewer (P1 Task 31; board LiteReportViewer) */
@@ -2858,61 +2704,6 @@ ol.sp-steps > li + li::before {
   color: var(--sp-text-secondary);
 }
 
-/* Direction A "Ops console" (Redesign-A): the header's one-line facts, stage bar and KPI strip. */
-.sp-run-line {
-  margin: 0;
-  font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-secondary);
-  overflow-wrap: anywhere;
-}
-.sp-stageprog {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-sm);
-}
-.sp-stageprog-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  font-size: var(--mantine-font-size-sm);
-}
-.sp-stageprog-line .sp-bar {
-  flex: 1 1 160px;
-  width: auto;
-  min-width: 120px;
-}
-.sp-stageprog-stages {
-  display: flex;
-  gap: var(--mantine-spacing-xs);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sp-stageprog-stages li {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--mantine-spacing-xs);
-}
-.sp-stageprog-seg {
-  height: 6px;
-  border-radius: var(--mantine-radius-xs);
-  background: var(--tone-bg);
-  box-shadow: inset 0 0 0 1px var(--tone);
-}
-.sp-stageprog-stages li[data-state="completed"] .sp-stageprog-seg,
-.sp-stageprog-stages li[data-state="running"] .sp-stageprog-seg {
-  background: var(--tone);
-}
-.sp-stageprog-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--mantine-font-size-xs);
-  color: var(--sp-text-muted);
-}
 .sp-kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -3113,13 +2904,6 @@ ol.sp-steps > li + li::before {
 }
 
 /* Facts: a paper card; labels and values in aligned rows, two or three to a line. */
-.sp-run-head > .sp-foldsec {
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  border-top: 0;
-  border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-subtle);
-  box-shadow: 0 0 0 1px var(--sp-line-border);
-}
 .sp-none {
   color: var(--sp-text-faint);
 }
@@ -3159,26 +2943,6 @@ ol.sp-steps > li + li::before {
     margin: 0;
   }
 }
-/* the state counts under the Facts: one quiet row, each count opens the Tasks tab on its state */
-.sp-chips-row {
-  border-top: 0;
-  padding-top: 0;
-}
-.sp-chips-row .sp-chip {
-  margin: 0;
-}
-/* ended run: the outcome tiles as one band across the full width, equal columns, two to a line on the phone */
-.sp-kpis[data-ended] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  width: 100%;
-}
-@media (max-width: 767.98px) {
-  .sp-kpis[data-ended] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* The runs list's cells and cards (board Proposal-Runs-A). Pipeline: logo, version Tag, location. */
 .sp-grid-runs .sp-pipeline,
 .sp-run-card .sp-pipeline {

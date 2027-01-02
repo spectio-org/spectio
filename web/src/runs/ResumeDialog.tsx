@@ -97,6 +97,25 @@ function Ask({ run, server }: { run: RunDetail; server: ServerVersion | null }) 
   );
 }
 
+/** Whether the server lets this run resume, its recorded environment being readable. */
+export const canResume = (run: RunDetail): boolean => run.actions.resume.allowed && run.environment?.state !== "not_readable";
+
+/** Why a run cannot resume, in words; null when it can. */
+function whyNot(run: RunDetail, server: ServerVersion | null): ReactNode {
+  if (canResume(run)) return null;
+  if (run.environment?.state === "not_readable") return "Its recorded environment cannot be read.";
+  return refusedWords(run.actions.resume.reason ?? "", run, server) ?? "Resume is not possible now.";
+}
+
+/** The reason alone, where a button that does nothing would only take room. */
+export function ResumeRefused({ run, server }: { run: RunDetail; server: ServerVersion | null }) {
+  return (
+    <p className="sp-resume-why">
+      <Icon name="info" /> <span>Cannot be resumed. {whyNot(run, server)}</span>
+    </p>
+  );
+}
+
 /** `name`: the row's name, for a Resume among others (Home's Needs attention): "Resume <name>". */
 export function ResumeAction({ run, server, fullWidth = false, name }: { run: RunDetail; server: ServerVersion | null; fullWidth?: boolean; name?: string }) {
   const whyId = name ? `resume-why-${run.id}` : "resume-why";
@@ -105,11 +124,8 @@ export function ResumeAction({ run, server, fullWidth = false, name }: { run: Ru
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<ReactNode>(null);
-  const unreadable = run.environment?.state === "not_readable";
-  const allowed = run.actions.resume.allowed && !unreadable;
-  const why = unreadable
-    ? "Its recorded environment cannot be read."
-    : allowed ? null : (refusedWords(run.actions.resume.reason ?? "", run, server) ?? "Resume is not possible now.");
+  const why = whyNot(run, server);
+  const allowed = why === null;
 
   const close = () => {
     setAsking(false);

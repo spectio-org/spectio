@@ -792,9 +792,11 @@ def runs_summary(
     request: Request,
     filters: Filters,
     group_by: Literal["state", "engine", "source", "workflow", "target", "failure"] = "state",
+    state: Annotated[str | None, Query(max_length=200)] = None,
 ) -> dict[str, Any]:
     """Counts over the runs the filters keep, by state or by one of the filters' own values
     (the choices of the Runs list). No filter: every run."""
+    states = _states(state, RUN_STATES)
     key = {
         "state": runs.c.state,
         "engine": workflows.c.engine,
@@ -814,6 +816,8 @@ def runs_summary(
     )
     if group_by == "failure":
         query = query.where(runs.c.state == "failed")
+    if states is not None:
+        query = query.where(runs.c.state.in_(states))
     if (visible := authz.visible_runs(request.state.principal)) is not None:
         query = query.where(visible)  # P4 §4: the caller's own and shared runs only
     with read(request) as conn:
@@ -923,6 +927,7 @@ def process_items(
     )
     facts = _run_facts(conn, run, graphs[-1] if graphs else {})
     jobs = task_resources(conn, run.id, dir_run_id(run), run.engine, None, ctx)
+    timing = _timing(conn, run_id, jobs)
     by_process: dict[str, dict[str, int]] = {}
     for process, state, n in counts:
         by_process.setdefault(process, {})[state] = n
@@ -937,6 +942,7 @@ def process_items(
         status = process_status(
             process, mine_counts, bool(r is not None and r.ended), planned, facts
         )
+        first, last = timing.get(process, (None, None))
         items.append(
             {
                 "process": process,
@@ -949,9 +955,42 @@ def process_items(
                 "lower_bound": facts.checkpoint_open,
                 "efficiency": efficiency.aggregate(of_process.get(process, []), planned),
                 "pipeline_order": ranks[process],
+                "first_start": _iso(first),
+                "last_end": _iso(last),
             }
         )
     return items, jobs
+
+
+OPEN_TASKS = ("pending", "submitted", "running")
+
+
+def _timing(conn: Connection, run_id: str, jobs: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Per process: its first attempt's record time, and its last end (the record time of each
+    ended task's last attempt plus its measured elapsed time), None while a task is open or
+    unmeasured. Record times are the server's, a few seconds after the engine's."""
+    rows = conn.execute(
+        select(tasks.c.id, tasks.c.process_or_rule, tasks.c.state, attempts.c.created_at)
+        .join(attempts, attempts.c.task_id == tasks.c.id)
+        .where(tasks.c.run_id == run_id)
+    ).all()
+    first: dict[str, datetime] = {}
+    last: dict[str, datetime] = {}
+    latest: dict[str, datetime] = {}  # task → its last attempt's record time
+    for task_id, process, _, at in rows:
+        first[process] = min(first.get(process, at), at)
+        latest[task_id] = max(latest.get(task_id, at), at)
+    open_: set[str] = set()
+    for task_id, process, state, _ in rows:
+        if state in OPEN_TASKS:
+            open_.add(process)
+            continue
+        elapsed = ((jobs.get(task_id) or {}).get("efficiency") or {}).get("elapsed_s")
+        if elapsed is None:
+            continue
+        end = latest[task_id] + timedelta(seconds=float(elapsed))
+        last[process] = max(last.get(process, end), end)
+    return {p: (first[p], None if p in open_ else last.get(p)) for p in first}
 
 
 def process_order(

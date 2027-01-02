@@ -1,0 +1,500 @@
+/* The Graph tab by stages (ui-spec §4.14): HTML boxes over one SVG of links. Finished is quiet;
+   colour is for running, failed and the chosen one. */
+.sp-sf:fullscreen {
+  overflow: auto;
+  padding: var(--mantine-spacing-lg);
+  background: var(--sp-surface-page);
+}
+.sp-sf-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-sf-body > .sp-gnote:empty {
+  display: none;
+}
+.sp-sf-found {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+}
+.sp-sf-notice {
+  margin: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  background: var(--sp-surface-subtle);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-sf-overview {
+  overflow-x: auto;
+  padding-block: var(--mantine-spacing-xs);
+}
+.sp-sf-numbered {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: var(--mantine-spacing-sm);
+}
+.sp-sf-map {
+  position: relative;
+}
+.sp-sf-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.sp-sf-line {
+  fill: none;
+  stroke: var(--sp-text-faint);
+  stroke-width: 1.5;
+}
+.sp-sf-head {
+  fill: var(--sp-text-faint);
+}
+.sp-sf-lines [data-dim] {
+  opacity: 0.35;
+}
+.sp-sf-lines [data-lit] .sp-sf-line {
+  stroke: var(--sp-accent);
+  stroke-width: 2.2;
+}
+.sp-sf-lines [data-lit] .sp-sf-head {
+  fill: var(--sp-accent);
+}
+
+/* boxes: a stage and a step */
+.sp-sf-stage,
+.sp-sf-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--sp-line-input);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sp-sf-map > .sp-sf-stage,
+.sp-sf-map > .sp-sf-step,
+.sp-sf-map > .sp-sf-pill {
+  position: absolute;
+}
+.sp-sf-stage {
+  min-height: 70px;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  border-radius: var(--mantine-radius-md);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-sf-step {
+  height: 46px;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 0 var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-sf-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.sp-sf-name > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sp-sf-stage .sp-sf-name {
+  align-items: flex-start;
+}
+.sp-sf-stage .sp-sf-name > span:first-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sp-sf-meta {
+  overflow: hidden;
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sp-sf-number {
+  margin-right: var(--mantine-spacing-sm);
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 500;
+}
+.sp-sf-mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+.sp-sf-mark[data-mark="ok"] {
+  color: var(--sp-state-succeeded);
+}
+.sp-sf-mark[data-mark="ok"] svg {
+  stroke-width: 3;
+}
+.sp-sf-mark[data-mark="fail"] {
+  color: var(--sp-surface-raised);
+  background: var(--sp-state-failed);
+}
+.sp-sf-mark[data-mark="run"] {
+  border: 2px solid color-mix(in srgb, var(--sp-state-running) 30%, transparent);
+  border-top-color: var(--sp-state-running);
+}
+.sp-sf-mark[data-mark="wait"] {
+  border: 1.5px dashed var(--sp-text-faint);
+}
+.sp-sf-step[data-mark="run"],
+.sp-sf-stage[data-mark="run"] {
+  box-shadow: inset 0 0 0 1.5px var(--sp-state-running);
+}
+.sp-sf-step[data-mark="fail"],
+.sp-sf-stage[data-mark="fail"] {
+  background: color-mix(in srgb, var(--sp-state-failed) 7%, var(--sp-surface-raised));
+  box-shadow: inset 0 0 0 1.5px var(--sp-state-failed);
+}
+.sp-sf-step[data-mark="wait"],
+.sp-sf-stage[data-mark="wait"] {
+  color: var(--sp-text-muted);
+  background: var(--sp-surface-subtle);
+}
+.sp-sf-step[data-ring="near"] {
+  box-shadow: inset 0 0 0 1.5px var(--sp-accent);
+}
+.sp-sf-step[data-match] {
+  box-shadow: inset 0 0 0 2px var(--sp-state-review);
+}
+.sp-sf-step[data-now] {
+  background: color-mix(in srgb, var(--sp-state-review) 14%, var(--sp-surface-raised));
+  box-shadow: inset 0 0 0 3px var(--sp-state-review);
+}
+.sp-sf-step[data-crit] {
+  box-shadow: inset 0 0 0 2px var(--sp-state-review);
+}
+.sp-sf-step[data-ring="selected"],
+.sp-sf-stage[data-open] {
+  background: var(--sp-accent-subtle);
+  box-shadow: inset 0 0 0 2px var(--sp-accent);
+}
+/* lighter, still readable */
+.sp-sf-step[data-dim],
+.sp-sf-stage[data-dim] {
+  color: var(--sp-text-muted);
+  box-shadow: inset 0 0 0 1px var(--sp-line-hairline);
+}
+[data-dim] > .sp-sf-name {
+  font-weight: 450;
+}
+.sp-sf-step:focus-visible,
+.sp-sf-stage:focus-visible,
+.sp-sf-pill:focus-visible,
+.sp-sf-fold:focus-visible,
+.sp-sf-chip:focus-visible,
+.sp-sf-slow button:focus-visible {
+  outline: 2px solid var(--sp-line-focus);
+  outline-offset: 2px;
+}
+.sp-sf-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--sp-surface-subtle);
+}
+.sp-sf-bar > span,
+.sp-sf-gauge > span {
+  display: block;
+  height: 100%;
+  background: var(--sp-state-running);
+}
+.sp-sf-step[data-band="low"] .sp-sf-bar > span {
+  background: var(--sp-state-review);
+}
+.sp-sf-step[data-band="good"] .sp-sf-bar > span {
+  background: var(--sp-state-succeeded);
+}
+.sp-sf-step[data-band="over"] .sp-sf-bar > span {
+  background: var(--sp-state-failed);
+}
+.sp-sf-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-xs);
+  box-sizing: border-box;
+  padding: 0 var(--mantine-spacing-sm);
+  border: 0;
+  border-radius: var(--mantine-radius-xl);
+  color: var(--sp-text-muted);
+  background: var(--sp-surface-subtle);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sp-sf-pill > strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--sp-text-primary);
+  font-weight: 550;
+  text-overflow: ellipsis;
+}
+
+/* the open stage and its card */
+.sp-sf-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: var(--mantine-spacing-md);
+  align-items: start;
+}
+.sp-sf-cols[data-narrow] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sp-sf-cols:empty {
+  display: none;
+}
+.sp-sf-maps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+}
+.sp-sf-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+  min-width: 0;
+  padding: var(--mantine-spacing-lg);
+  border: 1px solid var(--sp-line-hairline);
+  border-radius: var(--mantine-radius-lg);
+  background: var(--sp-surface-raised);
+  scroll-margin-top: 5rem;
+}
+.sp-sf-card h3 {
+  margin: 0;
+  font-size: var(--mantine-font-size-lg);
+  overflow-wrap: anywhere;
+}
+.sp-sf-card .sp-muted {
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-sf-head-row {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-sf-tile {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--sp-accent);
+  background: var(--sp-accent-subtle);
+}
+.sp-sf-grid {
+  display: grid;
+  row-gap: var(--mantine-spacing-sm);
+}
+.sp-sf-cell {
+  display: flex;
+  align-items: center;
+}
+.sp-sf-cell > .sp-sf-number {
+  flex-shrink: 0;
+  width: 24px;
+  margin: 0;
+}
+.sp-sf-cell > .sp-sf-step {
+  flex: 1;
+}
+.sp-sf-subhead {
+  margin: 0;
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+.sp-sf-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  max-width: 100%;
+  margin-bottom: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xs) 0;
+  border: 0;
+  color: var(--sp-text-primary);
+  background: none;
+  font: inherit;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+/* the side: the stage's card, or the step's panel in its place, in view while the page scrolls */
+.sp-sf-cols > .sp-sf-about,
+.sp-sf-cols > .sp-ginspect {
+  position: sticky;
+  top: 5rem;
+  max-height: calc(100dvh - 11rem);
+  overflow: auto;
+}
+.sp-sf-cols > .sp-ginspect .sp-ginspect-resize {
+  display: none;
+}
+.sp-sf-about > .sp-state {
+  align-self: flex-start;
+}
+.sp-sf-facts {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.sp-sf-facts dt {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-sf-facts dd {
+  margin: 0;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 650;
+}
+.sp-sf-slow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-sf-slow button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--sp-text-primary);
+  background: none;
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sp-sf-gauge {
+  display: block;
+  height: 5px;
+  margin-top: var(--mantine-spacing-xs);
+  background: var(--sp-surface-subtle);
+}
+.sp-sf-gauge > span {
+  background: color-mix(in srgb, var(--sp-accent) 55%, transparent);
+}
+.sp-sf-links {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+  align-items: baseline;
+}
+.sp-sf-links > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-sf-chip {
+  min-height: 26px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 0;
+  border-radius: var(--mantine-radius-xl);
+  color: var(--sp-text-primary);
+  background: var(--sp-surface-subtle);
+  font: inherit;
+  font-size: var(--mantine-font-size-xs);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sp-sf-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mantine-spacing-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-sf-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+/* the phone: a list of stages, the open one unfolded; every target at least 44 px */
+.sp-sf-stages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-sf-stages > li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-sf-stages p {
+  margin: 0;
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-sf-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding-left: var(--mantine-spacing-md);
+}
+.sp-sf-rows .sp-sf-step {
+  height: 48px;
+}
+@media (max-width: 767px) {
+  .sp-sf .sp-gview .sp-gbtn,
+  .sp-sf-found .sp-gicon,
+  .sp-sf-more,
+  .sp-sf select,
+  .sp-sf input,
+  .sp-sf .mantine-Menu-item,
+  .sp-sf-fold {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+/* the details panel beside the stages: its notes are 12 px at least, as the maps' text */
+.sp-sf-cols .sp-ginspect :is(small, .sp-ggauge-hint, .sp-ghelp, .sp-gwire-link) {
+  font-size: var(--mantine-font-size-xs);
+}

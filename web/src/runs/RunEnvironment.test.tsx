@@ -91,11 +91,11 @@ test("Resume of a run with no recorded environment names the server's default", 
   expect(within(dialog).getByText("This run has no recorded environment: it resumes on the server's default (local).")).toBeInTheDocument();
 });
 
-test("Resume of a run whose environment cannot be read waits, with why", async () => {
+test("Resume of a run whose environment cannot be read is not offered, and the failure card says why", async () => {
   show({ ...NONE, state: "not_readable" }, { ...failed, head });
-  const resume = await resumeButton();
-  expect(resume).toHaveAttribute("aria-disabled", "true");
-  expect(resume).toHaveAccessibleDescription("Its recorded environment cannot be read.");
+  const why = await screen.findByRole("region", { name: "Why it failed" });
+  expect(within(why).getByText(/^Cannot be resumed\./)).toHaveTextContent("Cannot be resumed. Its recorded environment cannot be read.");
+  expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
 });
 
 test("Resume of an uncapped local run on a SLURM server says it gets the login node's limits", async () => {

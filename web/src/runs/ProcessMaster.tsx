@@ -1,23 +1,20 @@
 import { Button } from "@mantine/core";
 import type { CellKeyDownEvent, ColDef } from "ag-grid-community";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type Process, type RunDetail, type Task, listTasks } from "../api";
-import { Icon, type IconName } from "../icons";
+import { Icon } from "../icons";
 import { useFrames } from "../live";
 import { Tag } from "../shell/ui";
-import { BarTip, tallies } from "./BarTip";
 import { bytes, percent, usedOf } from "./resources";
 import { LazyGrid } from "./LazyGrid";
-import { CheckpointMark, NameTip, ProcessName, Progress, Word, taskLabel } from "./RunState";
+import { CheckpointMark, NameTip, Progress, Word, taskLabel } from "./RunState";
 import { type IdentityColumn, identityColumns } from "./TaskIdentity";
 import { taskName } from "./taskName";
 import { Meter, RangeMark, SegBar, SegLegend, StateDot } from "./RunVisuals";
 import { formatDuration, isTerminal, lastSegment, processState, sum, taskWord, total, type words } from "./stateWord";
 
-// The Summary's master-detail (Run C): the processes (rules) as compact rows on the left, the
-// selected one on the right with its counts, its resource meters and its running, queued and
-// failed tasks as rows that open the job in the same panel. The selection is the URL's `?p=`; without it the
-// first running process is shown, else the first failed one, else the first.
+// The Summary's panel of one process (rule), chosen in the stages table (`?p=`): its counts, its
+// resource meters and its running, queued and failed tasks as rows that open the job in its place.
 
 type Words = ReturnType<typeof words>;
 
@@ -32,108 +29,6 @@ const QUIET = new Set(["not_needed", "up_to_date", "no_tasks"]); // states with 
  * so): the cell of a process with no job. */
 export const noneText = (p: Process, w: Words, ended: boolean): string =>
   ended || QUIET.has(p.status ?? "") ? `0 ${w.units}` : `0 ${w.units} yet`;
-
-/** The process shown: the chosen one if the run has it, else the first running, else the first
- * failed, else the first listed. */
-export function selectedProcess(processes: Process[], chosen: string | undefined): Process | undefined {
-  return (
-    processes.find((p) => p.process === chosen) ??
-    processes.find((p) => sum(p.counts, "running") > 0) ??
-    processes.find((p) => sum(p.counts, "failed") > 0) ??
-    processes[0]
-  );
-}
-
-/** What a process is doing besides its bar, in words with an icon each. */
-export function ProcessNotes({ p }: { p: Process }) {
-  const note = (key: string, tone: string, icon: IconName, n: number) => ({ key, tone, icon, n });
-  const notes = [
-    note("running", "running", "play", sum(p.counts, "running")),
-    note("queued", "queued", "clock", sum(p.counts, "submitted")),
-    note("pending", "queued", "pause", sum(p.counts, "pending")),
-    note("failed", "failed", "cross", sum(p.counts, "failed")),
-    note("retried", "review", "reload", p.retries),
-    note("cached", "cached", "cached", sum(p.counts, "cached", "stored")),
-  ].filter((n) => n.n > 0);
-  if (!notes.length) return null;
-  return (
-    <span className="sp-pnotes">
-      {notes.map((n) => (
-        <span key={n.key} data-tone={n.tone}>
-          <Icon name={n.icon} />
-          {n.n} {n.key}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-/** The master: one button per process, on one line: dot, name, bar, count. The state word is the
- * node's tooltip and the row's accessible description; pressing the row shows the process at the
- * right. */
-export function ProcessRows({
-  processes,
-  ended,
-  open,
-  label,
-  w,
-  selected,
-  onSelect,
-}: {
-  processes: Process[];
-  ended: boolean;
-  open: string[];
-  label: string;
-  w: Words;
-  selected: string | undefined;
-  onSelect: (process: string) => void;
-}) {
-  const id = useId();
-  if (!processes.length) return <p className="sp-muted">No {w.unit} started.</p>;
-  return (
-    <ul className="sp-prows" aria-label={label}>
-      {processes.map((p, i) => {
-        const all = total(p.counts);
-        const done = sum(p.counts, "succeeded", "cached", "stored");
-        const { state, word } = processState(p, ended, open);
-        const described = `${id}-${i}`;
-        return (
-          <li key={p.process} data-quiet={p.status === "not_needed" || undefined}>
-            <button
-              type="button"
-              className="sp-prow"
-              aria-current={p.process === selected || undefined}
-              aria-label={`Show ${w.group} ${p.process}`}
-              aria-describedby={described}
-              onClick={() => onSelect(p.process)}
-            >
-              <StateDot state={state} title={word} progress={all ? done / all : 0} />
-              <span className="sp-prow-name">
-                <ProcessName name={p.process} />
-                {p.is_checkpoint && <CheckpointMark />}
-              </span>
-              {all > 0 ? (
-                <BarTip title={lastSegment(p.process)} lines={tallies(p.counts)} note={word}>
-                  <span className="sp-prog-bar">
-                    <SegBar counts={p.counts} lower={p.lower_bound} />
-                  </span>
-                </BarTip>
-              ) : (
-                <span />
-              )}
-              <span className="sp-prow-count">
-                {all ? <Progress done={done} total={all} lower={p.lower_bound} /> : <span className="sp-done">{noneText(p, w, ended)}</span>}
-              </span>
-              <span id={described} className="sp-sr">
-                {word}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /** The values a task shows in the identifying columns, by column key (as `TaskIdentity` reads them). */
 function identityValues(t: Task): Record<string, string> {

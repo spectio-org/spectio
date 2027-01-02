@@ -50,7 +50,7 @@ test("UX-PAR-08: the runs list's title and subtitle sit in the top bar, with no 
   app("/runs");
   const bar = await topBar();
   expect(await within(bar).findByRole("heading", { level: 1, name: "Runs" })).toBeInTheDocument();
-  expect(await within(bar).findByText("1 active")).toBeInTheDocument();
+  expect(await within(bar).findByText(/^live|^connecting/)).toBeInTheDocument(); // the counts are in the state filter
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   expect(within(bar).queryByRole("link", { name: /^Back to/ })).toBeNull();
 });
@@ -96,14 +96,13 @@ test("UX-PAR-10: the runs list is one card per run, not a table", async () => {
   expect(screen.queryByRole("table")).toBeNull();
 });
 
-test("UX-PAR-10: the run's processes, tasks and parameters are cards and rows, not tables", async () => {
+test("UX-PAR-10: the run's tasks and parameters are cards and rows, not tables", async () => {
   detail();
   app(`/runs/${ID}`);
-  const processes = await screen.findByRole("list", { name: "Processes" });
-  const align = within(processes).getByText("ALIGN").closest("li")!;
-  expect(align).toHaveTextContent("12 / 15");
-  expect(within(align).getByText("Running")).toBeInTheDocument();
-  expect(screen.queryByRole("table")).toBeNull();
+  // the Summary's one table, laid out as rows by its CSS
+  const align = await screen.findByRole("button", { name: /^Show process .*ALIGN$/ });
+  expect(align.closest("tr")).toHaveTextContent("12 / 15");
+  expect(align).toHaveAccessibleDescription("Running");
 
   await userEvent.click(screen.getByRole("tab", { name: "Tasks" }));
   const tasks = await screen.findByRole("list", { name: "Tasks" });

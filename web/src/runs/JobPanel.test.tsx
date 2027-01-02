@@ -50,11 +50,11 @@ function detail(over: Record<string, unknown> = {}, more: Record<string, unknown
   });
 }
 
-/** The Align stage's table (open: the stage runs). */
-const alignList = async () => screen.findByRole("list", { name: "Processes of Align" });
+/** The stages table; Align is open, since it runs. */
+const alignList = async () => screen.findByRole("table", { name: "Stages" });
 /** A row shows its process at the right, with its running tasks as rows. */
 const alignPanel = async () => {
-  await userEvent.click(within(await alignList()).getByRole("button", { name: `Show process ${ALIGN}` }));
+  await userEvent.click(await within(await alignList()).findByRole("button", { name: `Show process ${ALIGN}` }));
   return screen.findByRole("region", { name: "ALIGN, selected process" });
 };
 
@@ -143,20 +143,21 @@ test("the old &task=&attempt= link (back from a Preview) opens that job in the p
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("on the phone a chosen process or a job replaces the cards, with a way back", async () => {
+test("on the phone a chosen process or a job opens in a sheet over the table", async () => {
   viewport(390);
   detail();
   app(`/runs/${ID}`);
-  const cards = await screen.findByRole("list", { name: "Processes of Align" });
-  await userEvent.click(within(cards).getByRole("button", { name: `Open process ${ALIGN}` }));
-  const panel = await screen.findByRole("region", { name: "ALIGN, selected process" });
-  expect(screen.queryByRole("dialog")).toBeNull();
+  const table = await alignList();
+  await userEvent.click(within(table).getByRole("button", { name: `Show process ${ALIGN}` }));
+  const sheet = await screen.findByRole("dialog");
+  const panel = within(sheet).getByRole("region", { name: "ALIGN, selected process" });
   await userEvent.click(await within(panel).findByRole("button", { name: "Open task ALIGN (S02)" }));
   expect(await screen.findByRole("region", { name: "ALIGN (S02), task" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: `Back to process ${ALIGN}` }));
   await screen.findByRole("region", { name: "ALIGN, selected process" });
-  await userEvent.click(screen.getByRole("button", { name: "All processes" }));
-  expect(await screen.findByRole("list", { name: "Processes of Align" })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Close the details" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByRole("table", { name: "Stages" })).toBeInTheDocument();
 });
 
 test("#385: a Snakemake job's head has the rule as its title and one labelled badge per wildcard", async () => {

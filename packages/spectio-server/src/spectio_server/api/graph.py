@@ -19,7 +19,7 @@ graph). With `graph_view` off, every graph route is `404 feature-disabled`.
 
 import zlib
 from collections.abc import Callable
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -66,7 +66,6 @@ MAX_OUTPUTS = 500
 WORK_ENTRIES = 64  # the most entries read at the top of one work directory
 WORK_S = 2.0  # the most seconds the work directories of one listing are read for
 WORK_TASKS = 40  # Nextflow: the most tasks whose work directory an output listing reads
-OPEN = ("pending", "submitted", "running")
 TERMINAL = ("succeeded", "failed", "cancelled")
 
 
@@ -85,43 +84,13 @@ def features(request: Request) -> dict[str, Any]:
 # --- The run's graph -------------------------------------------------------------------------
 
 
-def _timing(conn: Connection, run_id: str, jobs: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Per process: its first attempt's record time, and its last end (the record time of each
-    ended task's last attempt plus its measured elapsed time), None while a task is open or
-    unmeasured. Record times are the server's, a few seconds after the engine's."""
-    rows = conn.execute(
-        select(tasks.c.id, tasks.c.process_or_rule, tasks.c.state, attempts.c.created_at)
-        .join(attempts, attempts.c.task_id == tasks.c.id)
-        .where(tasks.c.run_id == run_id)
-    ).all()
-    first: dict[str, datetime] = {}
-    last: dict[str, datetime] = {}
-    latest: dict[str, datetime] = {}  # task → its last attempt's record time
-    for task_id, process, _, at in rows:
-        first[process] = min(first.get(process, at), at)
-        latest[task_id] = max(latest.get(task_id, at), at)
-    open_: set[str] = set()
-    for task_id, process, state, _ in rows:
-        if state in OPEN:
-            open_.add(process)
-            continue
-        elapsed = ((jobs.get(task_id) or {}).get("efficiency") or {}).get("elapsed_s")
-        if elapsed is None:
-            continue
-        end = latest[task_id] + timedelta(seconds=float(elapsed))
-        last[process] = max(last.get(process, end), end)
-    return {p: (first[p], None if p in open_ else last.get(p)) for p in first}
-
-
-def _iso(at: datetime | None) -> str | None:
-    return None if at is None else at.isoformat()
-
-
-def _metrics(item: dict[str, Any], span: tuple[datetime, datetime | None] | None) -> dict[str, Any]:
+def _metrics(item: dict[str, Any]) -> dict[str, Any]:
     eff = item["efficiency"]
     duration = None
-    if span is not None and span[1] is not None:
-        duration = round((span[1] - span[0]).total_seconds(), 3)
+    first, last = item["first_start"], item["last_end"]
+    if first is not None and last is not None:
+        span = datetime.fromisoformat(last) - datetime.fromisoformat(first)
+        duration = round(span.total_seconds(), 3)
     elif eff["used"]["elapsed_s_max"] is not None:
         duration = float(eff["used"]["elapsed_s_max"])
     return {
@@ -146,13 +115,12 @@ def run_graph(request: Request, run_id: str) -> dict[str, Any]:
     require_graph(request)
     with read(request) as conn:
         run = run_row(conn, run_id)
-        items, jobs = process_items(conn, run, context(request))
+        items, _ = process_items(conn, run, context(request))
         stages = conn.execute(
             select(run_stages.c.stage_id, run_stages.c.name)
             .where(run_stages.c.run_id == run_id)
             .order_by(run_stages.c.position)
         ).all()
-        timing = _timing(conn, run_id, jobs)
         if run.engine == "snakemake":
             graphs = [
                 g
@@ -175,7 +143,6 @@ def run_graph(request: Request, run_id: str) -> dict[str, Any]:
     reachable = run.engine != "snakemake" and run.state not in TERMINAL
     nodes = []
     for item in items:
-        span = timing.get(item["process"])
         kind = {"kind": "checkpoint"} if item["is_checkpoint"] else {}
         nodes.append(
             kind
@@ -186,9 +153,9 @@ def run_graph(request: Request, run_id: str) -> dict[str, Any]:
                 "counts": item["counts"],
                 "retries": item["retries"],
                 "pipeline_order": item["pipeline_order"],
-                "metrics": _metrics(item, span),
-                "first_start": _iso(span[0]) if span else None,
-                "last_end": _iso(span[1]) if span else None,
+                "metrics": _metrics(item),
+                "first_start": item["first_start"],
+                "last_end": item["last_end"],
                 "temp": item["process"] in temp,
                 "used": item["used"] or reachable,
             }

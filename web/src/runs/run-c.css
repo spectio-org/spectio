@@ -1,6 +1,6 @@
-/* The run detail as Run C (design/ui-canvas/Proposal-Run-C.dc.html): a header card with the state
-   pill, one segmented progress bar, its legend and a band of tiles; icon pill tabs; graphical
-   process rows; a job opened in the Summary's panel, as sections. Loaded after
+/* The run detail (design/ui-canvas/Proposal-Run-C.dc.html and Proposal-Summary-A.dc.html): the
+   header on the page with its state pill, icon pill tabs, and a job opened in the Summary's panel,
+   as sections. Loaded after
    runs.css, so a rule here wins at equal specificity. Colours are the --sp-* tokens; the section
    accent is --sp-section-runs. Spacing, radius and font sizes are tokens or rem. */
 
@@ -397,11 +397,9 @@
   }
 }
 
-/* ---- the header card ----------------------------------------------------------------------- */
+/* ---- the header, on the page itself (board Proposal-Summary-A) ---------------------------- */
 .sp-run-c .sp-run-head {
   gap: var(--mantine-spacing-md);
-  padding: var(--mantine-spacing-lg) var(--mantine-spacing-xl) 0;
-  overflow: hidden;
 }
 .sp-run-c .sp-run-head h1 {
   font-size: var(--mantine-h2-font-size);
@@ -409,8 +407,8 @@
   letter-spacing: -0.02em;
 }
 .sp-run-c .sp-mark-tile {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 3.5rem;
+  height: 3.5rem;
   border-radius: var(--mantine-radius-lg);
 }
 .sp-run-c .sp-title-row {
@@ -425,44 +423,35 @@
   background: var(--tone-bg);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 28%, transparent);
 }
-.sp-run-c .sp-run-line {
-  margin-top: var(--mantine-spacing-xs);
-  color: var(--sp-text-muted);
+.sp-run-actions .sp-resume-why {
+  max-width: 18rem;
 }
-.sp-run-c .sp-id {
-  font-size: var(--mantine-font-size-xs);
-}
-
-/* progress: the headline, the bar, the legend */
-.sp-run-c .sp-stageprog {
-  gap: var(--mantine-spacing-sm);
-}
-.sp-run-progress {
-  align-items: baseline;
+.sp-run-when {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-}
-.sp-run-progress > :first-child {
-  font-size: var(--mantine-font-size-xl);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  font-variant-numeric: tabular-nums;
-}
-.sp-run-progress > :first-child .sp-done {
-  font-weight: 700;
-}
-.sp-run-progress > * {
-  white-space: nowrap;
-  color: var(--sp-text-muted);
-}
-.sp-run-progress > :first-child {
-  color: var(--sp-text-primary);
-}
-.sp-run-progress > :last-child {
-  margin-left: auto;
+  margin: calc(var(--mantine-spacing-xs) / 2) 0 0;
   color: var(--sp-text-secondary);
 }
-.sp-run-c .sp-chips-row {
-  padding: 0;
+.sp-run-c .sp-run-line {
+  margin: calc(var(--mantine-spacing-xs) / 2) 0 0;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--sp-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* progress: the bar, then what is done and the counts beside it */
+.sp-run-progress {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-run-progress-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-lg);
+  font-size: var(--mantine-font-size-sm);
+  font-variant-numeric: tabular-nums;
 }
 .sp-run-c .sp-counts {
   display: flex;
@@ -500,183 +489,28 @@
 .sp-run-c .sp-counts .sp-chip[data-tone="review"]::before {
   border-radius: 50%;
 }
+.sp-run-c .sp-counts button.sp-chip {
+  cursor: pointer;
+}
 .sp-run-c .sp-counts button.sp-chip:hover {
   color: var(--sp-text-primary);
   text-decoration: underline;
 }
-
-/* the tiles: one band across the card, label and value on a line */
-.sp-run-c .sp-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-  margin: 0 calc(-1 * var(--mantine-spacing-xl));
-  border-top: 1px solid var(--sp-line-divider);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.sp-run-c .sp-kpi {
-  flex-direction: row;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-lg);
-  box-shadow: none;
-  border-left: 1px solid var(--sp-line-divider);
-}
-.sp-run-c .sp-kpi:first-child {
-  padding-left: var(--mantine-spacing-xl);
-  border-left: 0;
-}
-.sp-run-c .sp-kpi-label {
-  font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-muted);
-}
-.sp-run-c .sp-kpi-value {
-  font-family: var(--sp-font-body);
-  font-size: var(--mantine-font-size-lg);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-.sp-run-c .sp-kpi[data-tone] .sp-kpi-value {
-  color: var(--tone-fg);
-}
-.sp-run-c .sp-kpi[data-tone] .sp-kpi-label::before {
-  display: none;
-}
-.sp-run-c .sp-kpi-sub {
-  font-size: var(--mantine-font-size-xs);
-}
-.sp-run-c .sp-kpis[data-ended] .sp-kpi {
-  box-shadow: none;
+@media (max-width: 767.98px) {
+  .sp-run-c .sp-counts button.sp-chip {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
-/* the facts, folded under the tiles: a slim row of the card */
-.sp-run-c .sp-run-head > .sp-foldsec {
-  margin: 0 calc(-1 * var(--mantine-spacing-xl));
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-xl);
-  border-top: 1px solid var(--sp-line-divider);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.sp-run-c .sp-run-head > .sp-foldsec[data-open="true"] {
-  padding-bottom: var(--mantine-spacing-lg);
-}
-
-/* ---- the Summary: a panel for the processes, the aside as a row of cards ------------------- */
+/* ---- the Summary's cards: the chosen step's panel is beside the stages table (stage-table.css) */
 .sp-run-c .sp-fold-tile {
   color: var(--sp-section-runs);
   background: var(--sp-section-runs-bg);
   box-shadow: none;
 }
-.sp-run-c .sp-detail-grid {
-  gap: var(--mantine-spacing-lg);
-}
-.sp-run-c .sp-aside .sp-card.sp-foldsec,
-.sp-run-c .sp-detail-grid > .sp-runs > .sp-card.sp-foldsec {
+.sp-run-c .sp-card.sp-foldsec {
   border-radius: var(--mantine-radius-lg);
-}
-
-/* ---- the Summary's master-detail: the process rows, the chosen process beside them ---------- */
-.sp-run-c .sp-detail-grid {
-  grid-template-columns: minmax(0, 1fr);
-}
-.sp-run-c .sp-aside {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
-  align-items: start;
-  gap: var(--mantine-spacing-lg);
-}
-.sp-master {
-  display: grid;
-  grid-template-columns: minmax(16rem, 24rem) minmax(0, 1fr);
-  gap: var(--mantine-spacing-lg);
-  align-items: start;
-}
-/* the list scrolls inside its own height, the panel stays in view beside it */
-.sp-master-list {
-  position: sticky;
-  top: calc(var(--sp-band-h) + var(--mantine-spacing-md));
-  min-width: 0;
-  max-height: min(34rem, calc(100vh - 8rem));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.sp-master > .sp-focus {
-  position: sticky;
-  top: calc(var(--sp-band-h) + var(--mantine-spacing-md));
-}
-/* a job's panel is long (its files): it scrolls with the page */
-.sp-master > .sp-job {
-  position: static;
-}
-@media (max-width: 1100px) {
-  .sp-master {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .sp-master-list,
-  .sp-master > .sp-focus {
-    position: static;
-    max-height: none;
-  }
-}
-.sp-prows {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.sp-prow {
-  display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr) 4.5rem 3.5rem;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  width: 100%;
-  min-height: 2rem;
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border: 0;
-  border-radius: var(--mantine-radius-md);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  cursor: pointer;
-}
-.sp-prow:hover {
-  background: var(--sp-well);
-}
-.sp-prow[aria-current="true"] {
-  background: var(--sp-section-runs-bg);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sp-section-runs) 28%, transparent);
-}
-.sp-prow-name {
-  display: flex;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--mantine-font-size-sm);
-  font-weight: 650;
-}
-.sp-prow-count {
-  font-size: var(--mantine-font-size-sm);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
-}
-.sp-prow-count .sp-done {
-  color: var(--sp-text-muted);
-}
-.sp-prows li[data-quiet] .sp-pdot {
-  opacity: 0.5;
-}
-.sp-prows li[data-quiet] {
-  color: var(--sp-text-muted);
 }
 
 /* the chosen process: its head, figures with meters, then the tasks in flight */
@@ -803,26 +637,6 @@
   font-size: var(--mantine-font-size-lg);
   font-weight: 650;
 }
-.sp-pnotes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
-  font-size: var(--mantine-font-size-xs);
-  color: var(--sp-text-muted);
-}
-.sp-pnotes > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--mantine-spacing-xs);
-  white-space: nowrap;
-}
-.sp-pnotes svg {
-  color: var(--tone);
-}
-.sp-pnotes [data-tone="running"],
-.sp-pnotes [data-tone="failed"] {
-  color: var(--tone-fg);
-}
 .sp-faint {
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-faint);
@@ -933,20 +747,17 @@
   grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
   gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
 }
-.sp-job-facts.sp-facts > div,
-.sp-failbanner .sp-failure-facts.sp-facts > div {
+.sp-job-facts.sp-facts > div {
   display: block;
   padding: 0;
   border: 0;
 }
-.sp-job-facts.sp-facts dt,
-.sp-failbanner .sp-failure-facts.sp-facts dt {
+.sp-job-facts.sp-facts dt {
   font-size: var(--mantine-font-size-xs);
   font-weight: 600;
   color: var(--sp-text-muted);
 }
-.sp-job-facts.sp-facts dd,
-.sp-failbanner .sp-failure-facts.sp-facts dd {
+.sp-job-facts.sp-facts dd {
   margin: 0;
   font-size: var(--mantine-font-size-sm);
 }
@@ -1141,36 +952,81 @@
 .sp-failbanner-head .sp-chip {
   margin: 0;
 }
-.sp-failbanner-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--mantine-spacing-sm);
-  margin-left: auto;
-}
 .sp-failbanner .sp-disclosure {
   margin: 0;
 }
 .sp-failbanner .sp-failure {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--mantine-spacing-sm);
-  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
-  border-radius: var(--mantine-radius-md);
-  background: var(--sp-surface-subtle);
 }
-.sp-failbanner .sp-failure-facts .sp-mono {
+.sp-failure-body {
+  display: grid;
+  grid-template-columns: minmax(14rem, 19rem) minmax(0, 1fr);
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+.sp-failure-facts {
+  display: grid;
+  gap: var(--mantine-spacing-xs);
+  margin: 0;
   font-size: var(--mantine-font-size-sm);
-  color: var(--sp-text-primary);
 }
-.sp-failbanner .sp-failure-facts.sp-facts {
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+.sp-failure-facts > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+}
+.sp-failure-facts dt {
+  color: var(--sp-text-muted);
+}
+.sp-failure-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sp-failure-facts .sp-meter {
+  display: block;
+  width: 100%;
+  margin-top: calc(var(--mantine-spacing-xs) / 2);
+}
+.sp-failure-said {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-failure-message {
+  font-family: var(--sp-font-mono);
+  color: var(--sp-state-failed-fg);
+}
+.sp-failure-said > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sp-failure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
 }
 .sp-failbanner .sp-log-tail {
   max-height: 8.5rem;
   margin: 0;
 }
-.sp-failbanner-more,
+.sp-failbanner-message {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767.98px) {
+  .sp-failure-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sp-failure-actions .mantine-Button-root {
+    min-height: 2.75rem;
+  }
+}
 .sp-failbanner-context {
   margin: 0;
   font-size: var(--mantine-font-size-sm);
@@ -1185,14 +1041,14 @@
 
 /* ---- the run's Facts: a tight two-column grid of label/value rows, a wide fact on a row of its
    own, the short ones packed into the gaps (scoped: other pages' .sp-facts do not reach it) ------ */
-.sp-run-head .sp-run-facts {
+.sp-run-facts.sp-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-flow: row dense;
   gap: 0 var(--mantine-spacing-xl);
   margin: 0;
 }
-.sp-run-head .sp-run-facts > div {
+.sp-run-facts.sp-facts > div {
   display: grid;
   grid-template-columns: 8rem minmax(0, 1fr);
   gap: var(--mantine-spacing-md);
@@ -1200,26 +1056,26 @@
   padding: var(--mantine-spacing-xs) 0;
   border-bottom: 1px solid var(--sp-line-hairline);
 }
-.sp-run-head .sp-run-facts > div[data-wide] {
+.sp-run-facts.sp-facts > div[data-wide] {
   grid-column: 1 / -1;
   grid-template-columns: 8rem minmax(0, 1fr);
 }
-.sp-run-head .sp-run-facts dt {
+.sp-run-facts.sp-facts dt {
   font-size: var(--mantine-font-size-sm);
   color: var(--sp-text-muted);
 }
-.sp-run-head .sp-run-facts dd {
+.sp-run-facts.sp-facts dd {
   margin: 0;
   min-width: 0;
   font-size: var(--mantine-font-size-sm);
   overflow-wrap: anywhere;
 }
 @media (max-width: 767.98px) {
-  .sp-run-head .sp-run-facts {
+  .sp-run-facts.sp-facts {
     grid-template-columns: minmax(0, 1fr);
   }
-  .sp-run-head .sp-run-facts > div,
-  .sp-run-head .sp-run-facts > div[data-wide] {
+  .sp-run-facts.sp-facts > div,
+  .sp-run-facts.sp-facts > div[data-wide] {
     grid-template-columns: 40% minmax(0, 1fr);
   }
 }
