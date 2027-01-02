@@ -584,6 +584,23 @@
   align-items: end;
   border-bottom: 1px solid var(--sp-line-divider);
 }
+.sp-home-chart {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-home-chart > li {
+  height: 100%;
+}
+.sp-home-day:is(:hover, :focus-visible) {
+  background: var(--sp-well);
+}
+.sp-home-tasks {
+  display: grid;
+  grid-template-columns: max-content minmax(3rem, 6rem) max-content;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
 .sp-home-day {
   display: flex;
   flex-direction: column-reverse;

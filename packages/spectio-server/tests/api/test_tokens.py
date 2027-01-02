@@ -214,6 +214,7 @@ READ_TOKEN_ROUTES = {
     ("GET", "/api/v1/performance/facets"),
     ("GET", "/api/v1/runs"),
     ("GET", "/api/v1/runs:summary"),
+    ("GET", "/api/v1/runs:activity"),
     ("GET", "/api/v1/runs/{run_id}:launch-template"),
     ("GET", "/api/v1/runs/{run_id}"),
     ("GET", "/api/v1/runs/{run_id}/config-file"),

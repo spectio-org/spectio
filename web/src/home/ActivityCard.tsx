@@ -1,3 +1,6 @@
+import { Link } from "@tanstack/react-router";
+import { BarTip } from "../runs/BarTip";
+import { plural } from "../runs/stateWord";
 import { HomeCard } from "./HomeCard";
 import { type Activity, type ActivityDay, ACTIVITY_DAYS, dayTotal } from "./homeData";
 
@@ -11,8 +14,8 @@ const SEGMENTS = [
 const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 /** Activity (Proposal Home H, item 3): the runs of the last 14 days, one bar per day stacked by
- * state, drawn in HTML; the figures beside say the totals, and a table for screen readers says
- * each day. The bars are decoration. */
+ * state, drawn in HTML; the figures beside say the totals. A day's bar says its counts on hover and
+ * on focus, and opens the Runs list on that day. */
 export function ActivityCard({ data }: { data: Activity }) {
   const peak = Math.max(1, ...data.days.map(dayTotal));
   const totals = SEGMENTS.map((s) => ({ ...s, n: data.days.reduce((n, d) => n + d[s.key], 0) }));
@@ -23,7 +26,7 @@ export function ActivityCard({ data }: { data: Activity }) {
         <dl className="sp-home-figs">
           <div>
             <dt>Runs</dt>
-            <dd>{data.partial ? `${data.runs}+` : data.runs}</dd>
+            <dd>{data.runs}</dd>
           </div>
           <div>
             <dt>Tasks done</dt>
@@ -34,15 +37,13 @@ export function ActivityCard({ data }: { data: Activity }) {
             <dd>{data.successRate === null ? "—" : `${data.successRate} %`}</dd>
           </div>
         </dl>
-        <div className="sp-home-chart" aria-hidden="true">
+        <ul className="sp-home-chart" aria-label={`Runs per day, last ${ACTIVITY_DAYS} days`}>
           {data.days.map((d) => (
-            <span key={d.day} className="sp-home-day" data-today={d.day === today || undefined}>
-              {SEGMENTS.map(({ key }) =>
-                d[key] > 0 ? <i key={key} data-seg={key} style={{ height: `${(d[key] / peak) * 100}%` }} /> : null,
-              )}
-            </span>
+            <li key={d.day}>
+              <Day d={d} peak={peak} today={d.day === today} />
+            </li>
           ))}
-        </div>
+        </ul>
         <div className="sp-home-daynums" aria-hidden="true">
           {data.days.map((d) => (
             <span key={d.day} data-first={d.day.endsWith("-01") || undefined}>
@@ -60,38 +61,29 @@ export function ActivityCard({ data }: { data: Activity }) {
               </li>
             ))}
         </ul>
-        <DayTable days={data.days} />
-        {data.partial && <p className="sp-muted sp-home-note">Counted from the latest runs only: older ones of the period are left out.</p>}
       </div>
     </HomeCard>
   );
 }
 
-/** The chart's values, day by day, for a screen reader. */
-function DayTable({ days }: { days: ActivityDay[] }) {
+/** One day: a link to its runs, named with its counts; a day with none is a gap that says so. */
+function Day({ d, peak, today }: { d: ActivityDay; peak: number; today: boolean }) {
+  const lines = SEGMENTS.map((s) => ({ ...s, n: d[s.key] })).filter((l) => l.n > 0);
+  const name = dayName(d.day);
+  if (!lines.length) return <span className="sp-sr">{name}: no run</span>;
   return (
-    <table className="sp-sr">
-      <caption>Runs per day, last {ACTIVITY_DAYS} days</caption>
-      <thead>
-        <tr>
-          <th scope="col">Day</th>
-          {SEGMENTS.map((s) => (
-            <th key={s.key} scope="col">
-              {s.word}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {days.map((d) => (
-          <tr key={d.day}>
-            <th scope="row">{dayName(d.day)}</th>
-            {SEGMENTS.map((s) => (
-              <td key={s.key}>{d[s.key]}</td>
-            ))}
-          </tr>
+    <BarTip title={`${name}: ${plural(dayTotal(d), "run", "runs")}`} lines={lines}>
+      <Link
+        to="/runs"
+        search={{ started: d.day }}
+        className="sp-home-day"
+        data-today={today || undefined}
+        aria-label={`${name}: ${lines.map((l) => `${l.n} ${l.word}`).join(", ")}. Show these runs`}
+      >
+        {lines.map((l) => (
+          <i key={l.key} data-seg={l.key} style={{ height: `${(l.n / peak) * 100}%` }} />
         ))}
-      </tbody>
-    </table>
+      </Link>
+    </BarTip>
   );
 }

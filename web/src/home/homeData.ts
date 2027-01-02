@@ -1,4 +1,4 @@
-import type { CatalogItem, Process, Run } from "../api";
+import type { CatalogItem, Process, Run, RunsDay } from "../api";
 import { isoDay } from "../shell/Ago";
 
 // Home's figures, from the runs the page already reads (`GET /runs`): no extra server call.
@@ -21,38 +21,27 @@ export interface Activity {
   tasks: number;
   /** Succeeded of ended, cancelled left out; null while none has ended. */
   successRate: number | null;
-  /** The page of runs ended inside the window: older runs may be missing from the counts. */
-  partial: boolean;
 }
 
-/** The last `ACTIVITY_DAYS` local days, today last, with each run counted on the day it was
- * created. `more`: the list read had a next page. */
-export function activity(runs: Run[], now = new Date(), more = false): Activity {
-  const days: ActivityDay[] = [];
-  for (let back = ACTIVITY_DAYS - 1; back >= 0; back--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-    days.push({ day: isoDay(d), succeeded: 0, failed: 0, cancelled: 0, active: 0 });
-  }
-  const byDay = new Map(days.map((d) => [d.day, d]));
-  let tasks = 0;
-  let counted = 0;
-  for (const run of runs) {
-    const slot = byDay.get(isoDay(new Date(run.created_at)));
-    if (!slot) continue;
-    counted += 1;
-    tasks += run.summary.tasks.done;
-    if (run.state === "succeeded" || run.state === "failed" || run.state === "cancelled") slot[run.state] += 1;
-    else slot.active += 1;
-  }
+/** The start of the window, at local midnight. */
+export const activityStart = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - (ACTIVITY_DAYS - 1));
+
+/** The last `ACTIVITY_DAYS` local days, today last, from the server's days (those with runs). */
+export function activity(found: RunsDay[], now = new Date()): Activity {
+  const byDay = new Map(found.map((d) => [d.day, d]));
+  const start = activityStart(now);
+  const days = Array.from({ length: ACTIVITY_DAYS }, (_, i): ActivityDay => {
+    const day = isoDay(new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    const { succeeded = 0, failed = 0, cancelled = 0, active = 0 } = byDay.get(day) ?? {};
+    return { day, succeeded, failed, cancelled, active };
+  });
   const succeeded = days.reduce((n, d) => n + d.succeeded, 0);
   const failed = days.reduce((n, d) => n + d.failed, 0);
-  const oldest = runs.length ? runs[runs.length - 1].created_at : null;
   return {
     days,
-    runs: counted,
-    tasks,
+    runs: days.reduce((n, d) => n + dayTotal(d), 0),
+    tasks: days.reduce((n, d) => n + (byDay.get(d.day)?.tasks_done ?? 0), 0),
     successRate: succeeded + failed ? Math.round((100 * succeeded) / (succeeded + failed)) : null,
-    partial: more && !!oldest && byDay.has(isoDay(new Date(oldest))),
   };
 }
 

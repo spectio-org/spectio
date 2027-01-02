@@ -58,6 +58,7 @@ MODELS = {
     ("/api/v1/catalog", "post", "201"): "CatalogItem",
     ("/api/v1/catalog/{name}", "put", "200"): "CatalogItem",
     ("/api/v1/runs:summary", "get", "200"): "Summary",
+    ("/api/v1/runs:activity", "get", "200"): "RunsActivity",
     ("/api/v1/version", "get", "200"): "ServerVersion",
     ("/api/v1/me", "get", "200"): "Me",  # FU-P3-112
     ("/api/v1/cluster/facts", "get", "200"): "ClusterFacts",  # #401

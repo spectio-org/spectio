@@ -18,7 +18,7 @@ from spectio.config import Settings
 from spectio.runner.rundir import make_run_dirs, run_paths
 from spectio_server.app import NO_API
 from spectio_server.files.redact import strip_escapes
-from spectio_server.store.schema import launches, runs
+from spectio_server.store.schema import launches, runs, workflows
 from spectio_server.store.writer import Writer
 
 from .conftest import add_run, client_for
@@ -123,6 +123,104 @@ def test_runs_filter_state_and_q(
         authed_client.get(RUNS, params={"state": "running,lost"}), 422, "validation-failed"
     )
     assert body["errors"][0]["field"] == "state"  # type: ignore[index]
+
+
+def test_runs_activity_by_local_day(
+    authed_client: TestClient, writer: Writer, settings: Settings
+) -> None:
+    noon = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)
+    late = noon - timedelta(days=2) + timedelta(hours=11)  # 23:00 UTC, the next day at +02:00
+    add_run(writer, settings, rid(1), "a", "succeeded", created_at=late)
+    add_run(writer, settings, rid(2), "b", "running", created_at=noon - timedelta(days=1))
+    add_run(writer, settings, rid(3), "c", "failed", created_at=noon - timedelta(days=9))
+    with writer.engine.begin() as conn:
+        counts = {"succeeded": 3, "cached": 2, "failed": 1}
+        conn.execute(update(runs).where(runs.c.id == rid(1)).values(task_counts=counts))
+    params = {"since": (noon - timedelta(days=5)).isoformat(), "utc_offset": 120}
+    body = authed_client.get(f"{RUNS}:activity", params=params).json()
+    assert body == {
+        "days": [
+            {
+                "day": (noon - timedelta(days=1)).date().isoformat(),
+                "succeeded": 1,
+                "failed": 0,
+                "cancelled": 0,
+                "active": 1,
+                "tasks_done": 5,
+            }
+        ]
+    }
+    old = {"since": (noon - timedelta(days=100)).isoformat()}
+    problem(authed_client.get(f"{RUNS}:activity", params=old), 422, "validation-failed")
+
+
+def test_runs_page_by_offset(authed_client: TestClient, writer: Writer, settings: Settings) -> None:
+    ids = three_runs(writer, settings)
+    page = authed_client.get(RUNS, params={"limit": 2, "offset": 2}).json()
+    assert ([r["id"] for r in page["items"]], page["next"], page["total"]) == ([ids[0]], None, 3)
+    assert authed_client.get(RUNS, params={"offset": 9}).json() == {
+        "items": [],
+        "next": None,
+        "total": 3,
+    }
+    first = authed_client.get(RUNS, params={"limit": 2}).json()
+    assert first["total"] == 3
+    both = {"cursor": first["next"], "offset": 2}
+    problem(authed_client.get(RUNS, params=both), 422, "validation-failed")
+
+
+def test_runs_filters_and_their_choices(
+    authed_client: TestClient, writer: Writer, settings: Settings
+) -> None:
+    three_runs(writer, settings)
+    with writer.engine.begin() as conn:
+        conn.execute(
+            workflows.update().values(
+                name="nf-core/rnaseq",
+                location="https://github.com/nf-core/rnaseq.git",
+                source="git",
+                engine="nextflow",
+            )
+        )
+        conn.execute(
+            runs.update()
+            .where(runs.c.name == "rnaseq-a")
+            .values(
+                state="failed",
+                failure={"class": "tool_error"},
+                target={"kind": "module", "name": "nf-core/fastqc"},
+            )
+        )
+
+    def names(**params: str) -> list[str]:
+        body = authed_client.get(RUNS, params=params).json()
+        assert body["total"] == len(body["items"])
+        return sorted(r["name"] for r in body["items"])
+
+    everything = names()
+    assert len(everything) == 3
+    assert names(q="SEQ-A") == ["rnaseq-a"]  # inside the name, whatever the case
+    assert names(q="nf-core/") == everything  # and the pipeline's name
+    assert names(engine="nextflow") == names(source="nf-core") == everything
+    assert names(workflow="nf-core/rnaseq") == everything
+    assert names(engine="snakemake") == names(source="git") == names(workflow="rnaseq") == []
+    assert names(failure="tool_error") == names(target="module") == ["rnaseq-a"]
+    assert names(failure="oom") == names(target="rule") == []
+    assert names(since="2000-01-01T00:00:00Z") == everything
+    assert names(until="2000-01-01T00:00:00Z") == []
+    bad = authed_client.get(RUNS, params={"since": "2000-01-01T00:00:00"})
+    problem(bad, 422, "validation-failed")
+
+    def counts(**params: str) -> dict[str, int]:
+        body = authed_client.get(f"{RUNS}:summary", params=params).json()
+        return {g["key"]: g["count"] for g in body["groups"]}
+
+    assert counts(group_by="engine") == {"nextflow": 3}
+    assert counts(group_by="source") == {"nf-core": 3}
+    assert counts(group_by="workflow") == {"nf-core/rnaseq": 3}
+    assert counts(group_by="target") == {"module": 1, "none": 2}
+    assert counts(group_by="failure") == {"tool_error": 1}
+    assert counts(group_by="state", failure="tool_error") == {"failed": 1}
 
 
 def test_runs_summary_by_state(

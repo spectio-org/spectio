@@ -772,7 +772,7 @@
   background: var(--sp-state-running);
 }
 .sp-bar[data-full="true"] > span {
-  background: var(--sp-indigo-500);
+  background: var(--sp-state-succeeded);
 }
 .sp-table td[data-running] {
   font-weight: 600;
@@ -3042,17 +3042,6 @@ ol.sp-steps > li + li::before {
   color: var(--sp-text-muted);
   white-space: nowrap;
 }
-.sp-grid-runs .sp-prog-cell .sp-bar {
-  width: 4.5rem;
-  height: 0.375rem;
-  border-radius: var(--mantine-radius-xl);
-}
-.sp-grid-runs .sp-prog-cell .sp-bar > span {
-  border-radius: inherit;
-}
-.sp-prog-cell[data-empty] .sp-bar {
-  opacity: 0.5;
-}
 .sp-done[data-empty] {
   color: var(--sp-text-faint);
 }
@@ -3221,12 +3210,11 @@ ol.sp-steps > li + li::before {
   flex-wrap: nowrap;
   overflow: hidden;
 }
-/* Progress: the count, then the bar in the state's colour; a failed run's finished part is grey
-   and its failed part red. */
+/* Progress: the count, the bar with a colour per task state, then the succeeded and failed tasks. */
 .sp-grid-runs .sp-prog-cell {
   flex-direction: column;
   align-items: stretch;
-  gap: var(--mantine-spacing-xs);
+  gap: calc(var(--mantine-spacing-xs) / 2);
   width: 100%;
 }
 .sp-grid-runs .sp-prog-text {
@@ -3240,24 +3228,13 @@ ol.sp-steps > li + li::before {
 .sp-grid-runs .sp-prog-text .sp-done {
   display: inline;
 }
-.sp-grid-runs .sp-prog-cell .sp-bar,
-.sp-run-card .sp-bar {
-  display: flex;
-  width: 100%;
-}
-.sp-grid-runs .sp-prog-cell .sp-bar > span,
-.sp-run-card .sp-bar > span,
 .sp-row-card[data-tone] .sp-bar > span {
   flex: none;
   background: var(--tone);
 }
-.sp-grid-runs .sp-prog-cell[data-tone="failed"] .sp-bar > span,
-.sp-run-card[data-tone="failed"] .sp-bar > span,
 .sp-row-card[data-tone="failed"] .sp-bar > span {
   background: var(--sp-text-faint);
 }
-.sp-grid-runs .sp-prog-cell[data-tone="failed"] .sp-bar > .sp-bar-failed,
-.sp-run-card[data-tone="failed"] .sp-bar > .sp-bar-failed,
 .sp-bar > .sp-bar-failed {
   min-width: 2px;
   background: var(--sp-state-failed);

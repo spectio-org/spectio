@@ -453,6 +453,7 @@ ALLOWLIST = {  # {path: reason}: the /api routes with no effective `check_*` dep
     "/api/v1/auth/oidc/{provider_id}/callback": PUBLIC_AUTH,
     "/api/v1/runs": "GET lists `visible_runs`, POST makes the caller the owner: the principal",
     "/api/v1/gates": "lists the gates of `visible_runs` of the principal",
+    "/api/v1/runs:activity": "counts `visible_runs` of the principal",
     "/api/v1/runs:summary": "counts `visible_runs` of the principal",
     "/api/v1/performance:summary": "reads the rows of `visible_runs` of the principal",
     "/api/v1/performance/attempts": "reads the rows of `visible_runs` of the principal",

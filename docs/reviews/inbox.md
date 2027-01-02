@@ -3584,3 +3584,16 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Recommendation:** (a), with one slot as now: `tools/autopilot/run.sh --auto --weekly 12 --slots 1`. Not applied: the list was set when the run was started, and a steer does not start or change a run.
 - **Update (steer, 2026-12-30 08:55):** G3-R31-SMK is done, so the current run has nothing left that it may take without your answer to #292. Option (a) can be done now: put a `STOP` file or end the run, then start the new one.
 - **State:** open (waiting for you).
+
+### #294 · The UI read on 877 real runs: what changed, and what is left (Thomas, 2027-01-02)
+
+- **What:** Thomas browsed a copy of the corpus runs and asked for detail on the bars, pages and filters on the runs list, what a module run executed, and shorter names; then for the other problems the real runs show. Built and recorded in [ui-spec §4.3, §4.4 and §4.15](../specs/ui-spec.md#43-runs-table-and-rows) and [api §5](../specs/api-and-data-model.md).
+- **Choices made without asking** (standing rule of 2026-12-27): the filters are visible from the start; 50 runs per page; the Scope buttons became a filter like the others; the sentence that introduced the Stages card moved to "What the states mean".
+- **Left, each needs a choice or more work:**
+    - notifications: hundreds unread on a busy server, with no reason and no grouping;
+    - runs that failed before their first task (291 of 877): most of their page is empty;
+    - a refused Resume is explained twice on a failed run;
+    - a module's description and container image are not recorded, so "What ran" cannot show them;
+    - small touch targets of the task filters on the phone.
+- **Recommendation:** the runs that failed before their first task first, then the notifications (grouped by day, each with its cause).
+- **State:** open (the five points above).

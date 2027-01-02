@@ -1,9 +1,9 @@
-import { ActionIcon, Button, Drawer, NativeSelect, SegmentedControl, Tooltip, VisuallyHidden } from "@mantine/core";
+import { ActionIcon, Button, Drawer, NativeSelect, Pagination, SegmentedControl, Tooltip, VisuallyHidden } from "@mantine/core";
 import { Link, useNavigate, useRouterState, useSearch } from "@tanstack/react-router";
 import { useMediaQuery } from "@mantine/hooks";
-import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, FullWidthCellKeyDownEvent, IFloatingFilterParams, SortChangedEvent } from "ag-grid-community";
-import { type ReactNode, createContext, forwardRef, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { type Page, type Run, type RunsSort, type Summary, cancelRun, listRuns, setPinned } from "../api";
+import type { CellKeyDownEvent, ColDef, ColumnMovedEvent, FullWidthCellKeyDownEvent, SortChangedEvent } from "ag-grid-community";
+import { type ReactNode, createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { type Run, type RunsSort, type Summary, cancelRun, listRuns, runsSummary, setPinned } from "../api";
 import { type IconName, Icon } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
 import { sharedSummary } from "../shared";
@@ -18,7 +18,7 @@ import { IconChip, RowActions, Tag, type TagTone } from "../shell/ui";
 import { PipelineMark } from "../shell/EngineMark";
 import "../shell/table/table.css";
 import "./runs-table.css";
-import { ColumnFilterField, type FilterKind, type FilterOption, FilterToggle, matchesFilter } from "../shell/table/ColumnFilters";
+import { FilterToggle } from "../shell/table/ColumnFilters";
 import { TableDisplayMenu, type TableDensity } from "../shell/table/TableDisplayMenu";
 import { type ColumnDef as PickerColumn, useTableColumns } from "../shell/table/useTableColumns";
 import { TrailCell, hasTrail } from "./DataTrail";
@@ -26,8 +26,11 @@ import { DeleteRuns } from "./DeleteRuns";
 import { LazyGrid } from "./LazyGrid";
 import { inOrder, useColumnOrder } from "./useColumnOrder";
 import { RunLink, TONE_ICONS, failureText, progressText, runName, stateContext, tasksText } from "./RunState";
-import { type Tone, ACTIVE, classWord, duration, isTerminal, plural, runWord, shortId, tone, words } from "./stateWord";
+import { type Tone, ACTIVE, classWord, duration, isTerminal, plural, runWord, shortId, sum, tone, words } from "./stateWord";
 import { CancelDialog } from "./RunDetailPage";
+import { BarTip, tallies } from "./BarTip";
+import { FILTER_KEYS, RunsFilters, type RunsFilterValues, readFilters, serverFilters } from "./RunsFilters";
+import { SegBar } from "./RunVisuals";
 import { copyText } from "./CopyMenu";
 
 /** A run's start as ui-spec §12.8 dates it ("2 h ago", then "2026-10-28 07:01"). */
@@ -55,26 +58,18 @@ const SORTS: Partial<Record<RunsSort, string>> = {
   "-duration": "longest first",
 };
 
-/** The Scope filter (ui-spec §4.15): every run, the runs that target one module or rule, or the
- * whole-pipeline runs; `key` is the `?target=` of the URL and of `GET /runs` (api §5.10). The first
- * item has no key ("Any scope"), so its control value is "all". */
-const TARGETS: { key?: "any" | "none"; label: string; icon: IconName }[] = [
-  { label: "Any scope", icon: "list" },
-  { key: "none", label: "Pipelines", icon: "pipeline" },
-  { key: "any", label: "Single steps", icon: "step" },
-];
-
-type RunsSearch = { state?: string; q?: string; sort?: RunsSort; target?: "any" | "none" };
+type RunsSearch = RunsFilterValues & { state?: string; q?: string; sort?: RunsSort; /** From 2: the first page is not written. */ page?: number };
 
 /** The `/runs` search params: a known filter key, or none, the name filter and the sort when set,
- * and the target filter when not all runs. */
+ * the other filters and the page. */
 export function runsSearch(search: Record<string, unknown>): RunsSearch {
-  const { state, q, sort, target } = search;
+  const { state, q, sort, page } = search;
   return {
     ...(typeof state === "string" && FILTERS.some((f) => f.key === state && f.key !== "all") ? { state } : {}),
     ...(typeof q === "string" && q !== "" ? { q } : {}),
     ...(typeof sort === "string" && Object.hasOwn(SORTS, sort) ? { sort: sort as RunsSort } : {}),
-    ...(target === "any" || target === "none" ? { target } : {}),
+    ...readFilters(search),
+    ...(Number.isInteger(Number(page)) && Number(page) > 1 ? { page: Number(page) } : {}),
   };
 }
 
@@ -158,21 +153,50 @@ function PinButton({ run }: { run: Run }) {
 const knownSoFar = (run: Run) =>
   run.workflow.engine === "nextflow" && !isTerminal(run.state) && !!run.summary.tasks.total;
 
-/** The bar in the run's state colour; a failed run's finished part is grey and its failed part
- * red. Decoration: the text beside it says the values. */
+/** How a run's tasks stand, as its bar draws them, and the bar's own detail. */
 function TaskBar({ run }: { run: Run }) {
-  const { done, total, failed, lower_bound: lower } = run.summary.tasks;
-  const share = (n: number) => `${total ? Math.round((n / total) * 100) : 0}%`;
+  const { total, lower_bound: lower } = run.summary.tasks;
+  const bar = (
+    <span className="sp-prog-bar">
+      <SegBar counts={run.task_counts} of={total} lower={lower} size="sm" />
+    </span>
+  );
+  const lines = tallies(run.task_counts, total);
+  if (!lines.length) return bar;
   return (
-    <span className="sp-bar" data-full={total > 0 && done === total && !lower} data-lower={lower || undefined} aria-hidden="true">
-      <span style={{ width: share(done) }} />
-      {failed > 0 && <span className="sp-bar-failed" style={{ width: share(failed) }} />}
+    <BarTip title={`${words(run.workflow.engine).Units} of ${runName(run)}`} lines={lines} note={knownSoFar(run) ? "Known so far: more may come" : undefined}>
+      {bar}
+    </BarTip>
+  );
+}
+
+const TALLIES: { key: string; word: string; icon: IconName; states: string[] }[] = [
+  { key: "succeeded", word: "succeeded", icon: "check", states: ["succeeded"] },
+  { key: "cached", word: "cached", icon: "cached", states: ["cached", "stored"] },
+  { key: "running", word: "running", icon: "play", states: ["running"] },
+  { key: "failed", word: "failed", icon: "cross", states: ["failed"] },
+];
+
+/** The succeeded, cached, running and failed tasks, each an icon and its count, those at zero left
+ * out. A screen reader gets the word. */
+function TaskTallies({ run }: { run: Run }) {
+  const shown = TALLIES.map((t) => ({ ...t, n: sum(run.task_counts, ...t.states) })).filter((t) => t.n > 0);
+  if (!shown.length) return null;
+  return (
+    <span className="sp-tallies">
+      {shown.map((t) => (
+        <span key={t.key} data-seg={t.key}>
+          <Icon name={t.icon} />
+          {t.n}
+          <span className="sp-sr"> {t.word} </span>
+        </span>
+      ))}
     </span>
   );
 }
 
-/** "24 / 32 jobs" (the list holds both engines, so the unit is inline; "—" with no total), then
- * the failed count in red and, while a Nextflow run runs, "known so far"; under them the bar. */
+/** "24 / 32 jobs" (the list holds both engines, so the unit is inline; "—" with no total) and, while
+ * a Nextflow run runs, "known so far"; the bar; then how many succeeded and failed. */
 function TasksCell({ run }: { run: Run }) {
   const t = run.summary.tasks;
   return (
@@ -182,10 +206,10 @@ function TasksCell({ run }: { run: Run }) {
           <b>{progressText(t.done, t.total, t.lower_bound)}</b>
           {t.total ? ` ${words(run.workflow.engine).units}` : ""}
         </span>
-        {t.failed > 0 && <span className="sp-bad-inline">{t.failed} failed</span>}
         {knownSoFar(run) && <span className="sp-prog-note">known so far</span>}
       </span>
       <TaskBar run={run} />
+      <TaskTallies run={run} />
     </span>
   );
 }
@@ -233,7 +257,7 @@ function PipelineLine({ run }: { run: Run }) {
       <PipelineMark engine={w.engine} name={w.name} size={18} />
       {version && (
         <Tag tone="ok" className="sp-ver">
-          {version}
+          {/^[0-9a-f]{40}$/.test(version) ? <span title={version}>{version.slice(0, 7)}</span> : version}
         </Tag>
       )}
       <span className="sp-place">{pipelinePlace(w)}</span>
@@ -414,49 +438,10 @@ export function RunCard({ run, select, pin }: { run: Run; select?: ReactNode; pi
   );
 }
 
-/** How long ago a run started, in the buckets the Started filter offers. */
-const STARTED_BUCKETS: FilterOption[] = [
-  { value: "hour", label: "Last hour" },
-  { value: "day", label: "Last 24 hours" },
-  { value: "week", label: "Last 7 days" },
-  { value: "older", label: "Older" },
-];
-const startedBucket = (run: Run, now = Date.now()): string => {
-  const age = now - Date.parse(run.started_at ?? run.created_at);
-  return age <= 3600_000 ? "hour" : age <= 24 * 3600_000 ? "day" : age <= 7 * 24 * 3600_000 ? "week" : "older";
-};
-
-/** The columns that filter (the opt-in of AdminTable's column filters): a choice for state
- * and start, a search for the pipeline. The filters read the rows the page holds, not the server. */
-const FILTERS_BY_COLUMN: Record<string, { kind: FilterKind; label: string; value: (run: Run) => string; options?: (runs: Run[]) => FilterOption[] }> = {
-  state: {
-    kind: "select",
-    label: "State",
-    value: (run) => run.state,
-    options: (runs) => [...new Set(runs.map((r) => r.state))].sort().map((value) => ({ value, label: runWord(value as Run["state"]) })),
-  },
-  workflow: { kind: "text", label: "Pipeline", value: whatRan },
-  started_at: { kind: "select", label: "Started", value: (run) => startedBucket(run), options: () => STARTED_BUCKETS },
-};
-
-/** The page's column filters, read by the grid's floating filters. */
-const ColumnFilters = createContext<{ values: Record<string, string>; set: (colId: string, value: string) => void; runs: Run[] }>({ values: {}, set: () => {}, runs: [] });
-
-/** One column's filter in the grid's filter row: AdminTable's field, kept in the page's state. */
-const RunFilter = forwardRef(function RunFilter({ column }: IFloatingFilterParams, ref) {
-  const { values, set, runs } = useContext(ColumnFilters);
-  // the grid filters nothing: the page does, so the grid has no model to hand the field
-  useImperativeHandle(ref, () => ({ onParentModelChanged: () => {} }));
-  const colId = column.getColId();
-  const spec = FILTERS_BY_COLUMN[colId];
-  if (!spec) return null;
-  return <ColumnFilterField column={spec.label} kind={spec.kind} value={values[colId] ?? ""} onChange={(value) => set(colId, value)} options={spec.options?.(runs)} />;
-});
-
 /** The 0.0.1 columns (ui-spec §4.3) after the select box. Run, State, Started and Duration sort
  * on the server (`colId` is the `sort=` key): the grid keeps the API's order (`comparator` 0) and
- * filters nothing on its own. The state rail is the row's left edge, in its tone. */
-const keep = () => 0;
+ * filters nothing. The state rail is the row's left edge, in its tone. */
+const serverOrder = () => 0;
 /** A narrow column of one control: the pin, a row action. */
 const ONE_CONTROL = { flex: 0, width: 40, minWidth: 40, suppressMovable: true, cellClass: "sp-tight-cell", headerClass: "sp-tight-cell sp-head-sr" };
 const COLUMNS: ColDef<Run>[] = [
@@ -498,7 +483,7 @@ const COLUMNS: ColDef<Run>[] = [
     headerName: "Pipeline",
     colId: "workflow",
     flex: 3,
-    minWidth: 228,
+    minWidth: 208,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <WorkflowCell run={run} />,
   },
   {
@@ -519,7 +504,7 @@ const COLUMNS: ColDef<Run>[] = [
     headerName: "Progress",
     colId: "progress",
     flex: 0,
-    width: 116,
+    width: 132,
     cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <TasksCell run={run} />,
   },
   { headerName: "Where", colId: "where", flex: 0, width: 122, cellRenderer: ({ data: run }: { data: Run | undefined }) => run && <Where run={run} /> },
@@ -546,8 +531,6 @@ const isFixed = (id = "") => FIXED_START.includes(id) || FIXED_END.includes(id);
 export const ROW_HEIGHT = 63;
 /** The compact density's row height: each cell on one line (runs-table.css). */
 export const ROW_HEIGHT_COMPACT = 40;
-/** The column filters' row, under the header (a field of the xs size and its padding). */
-const FILTER_ROW_HEIGHT = 48;
 
 /** The columns the picker lists, in their default order; the Run column cannot be hidden. The choice
  * is remembered in this browser, as the other tables' are (useTableColumns). */
@@ -611,24 +594,29 @@ const onCellKey = (e: CellKeyDownEvent<Run> | FullWidthCellKeyDownEvent<Run>) =>
   cell.querySelector<HTMLElement>(target)?.click();
 };
 
-const PAGE = 50;
+const PAGE_SIZES = [25, 50, 100, 200]; // the server answers 200 at most
+const DEFAULT_PAGE_SIZE = 50;
+const PAGE_SIZE_KEY = "spectio.runs.pageSize.v1";
+const FILTERS_SHOWN_KEY = "spectio.runs.filtersShown.v1";
 
-type List = { rows: Run[]; next: string | null };
-
-// The list's order (sort=-created_at): newest first, then by ID.
-const older = (a: Run, b: Run) => a.created_at < b.created_at || (a.created_at === b.created_at && a.id < b.id);
-
-/** A refresh on a stream frame: the fresh first page, then the rows "Load more" added past it
- * and their cursor. Newest first, those are the rows older than its last row. Under another sort a
- * row can move (an unpin, a run that ends), so every shown row the fresh page lacks is kept, in
- * its old place: Load more replaces it if its next page brings it again (CR-P3FU115B-02). */
-function refresh(shown: List | null, page: Page<Run>, newest: boolean): List {
-  const fresh = page.items ?? [];
-  const last = fresh[fresh.length - 1];
-  const ids = new Set(fresh.map((r) => r.id));
-  const tail = shown && last && page.next ? shown.rows.filter((r) => !ids.has(r.id) && (!newest || older(r, last))) : [];
-  return tail.length ? { rows: [...fresh, ...tail], next: shown!.next } : { rows: fresh, next: page.next ?? null };
+/** A choice this browser keeps; `null` when there is none or the storage is blocked. */
+function kept(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
+function keep(key: string, value: string) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // storage blocked: the choice lasts for this page only
+  }
+}
+
+/** One page of the list, and how many runs the filters keep. */
+type List = { rows: Run[]; total: number };
 
 /** A count as the filter shows it: "12.4k" above 999; its accessible name keeps the number. */
 const shortCount = (n: number) => (n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
@@ -652,18 +640,21 @@ export function NoRuns() {
   );
 }
 
-/** The runs list (ui-spec §4.3, 0.0.1 columns): state and name filters, Load more, refreshed
- * from the stream. */
+/** The runs list (ui-spec §4.3): filters and search asked of the server and kept in the URL, pages,
+ * refreshed from the stream. */
 export function RunsPage() {
-  const search = useSearch({ from: "/runs" });
+  const search = runsSearch(useSearch({ from: "/runs" })); // the root route passes unknown values through
   const navigate = useNavigate({ from: "/runs" });
   const filter = Math.max(0, FILTERS.findIndex((f) => f.key === search.state));
   const q = search.q ?? "";
   const sort = search.sort;
-  const target = search.target;
-  // Each change keeps the other param: the name filter lands 250 ms after typing, a click may come between.
+  const page = search.page ?? 1;
+  const values: RunsFilterValues = Object.fromEntries(FILTER_KEYS.filter((k) => search[k]).map((k) => [k, search[k]]));
+  const filterKey = JSON.stringify(values);
+  // Each change keeps the other params, but the page: another list starts at its first page. The
+  // name filter lands 250 ms after typing, a click may come between.
   const setSearch = (change: RunsSearch) =>
-    navigate({ search: (prev) => runsSearch({ ...prev, ...change }), replace: true });
+    navigate({ search: (prev) => runsSearch({ ...prev, page: undefined, ...change }), replace: true });
   const setFilter = (key: string) => {
     setSaid([]);
     setSearch({ state: FILTERS.find((f) => f.key === key)?.states ? key : undefined });
@@ -675,20 +666,17 @@ export function RunsPage() {
   useState(offerAdded); // before the saved columns are read
   const columnState = useTableColumns<RunColumn>(COLUMNS_KEY, PICKER);
   const [order, setOrder] = useColumnOrder(ORDER_KEY);
-  const [density, setDensity] = useState<TableDensity>(() => {
-    try {
-      return window.localStorage.getItem(DENSITY_KEY) === "compact" ? "compact" : DEFAULT_DENSITY;
-    } catch {
-      return DEFAULT_DENSITY;
-    }
-  });
+  const [density, setDensity] = useState<TableDensity>(() => (kept(DENSITY_KEY) === "compact" ? "compact" : DEFAULT_DENSITY));
   const changeDensity = (next: TableDensity) => {
     setDensity(next);
-    try {
-      window.localStorage.setItem(DENSITY_KEY, next);
-    } catch {
-      // storage blocked: the density lasts for this page only
-    }
+    keep(DENSITY_KEY, next);
+  };
+  const [size, setSize] = useState(() => PAGE_SIZES.find((n) => String(n) === kept(PAGE_SIZE_KEY)) ?? DEFAULT_PAGE_SIZE);
+  const changeSize = (next: number) => {
+    setSize(next);
+    keep(PAGE_SIZE_KEY, String(next));
+    // the first run shown stays on screen
+    goTo(Math.floor(((page - 1) * size) / next) + 1);
   };
   const [typed, setTyped] = useState(q);
   // The q this page last wrote: a q from elsewhere (a link that drops it) re-seeds the box, while
@@ -696,12 +684,13 @@ export function RunsPage() {
   const written = useRef(q);
   const [list, setList] = useState<List | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
+  // the same counts under the search and the filters, for the state buttons
+  const [matching, setMatching] = useState<Summary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const states = FILTERS[filter].states?.join(",");
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  // the column filters (AdminTable's funnel and filter row): a value per column, applied to the rows held
-  const [filtersShown, setFiltersShown] = useState(false);
-  const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
+  // the filters are on the page at once (a desktop); the phone opens them in a sheet
+  const [filtersShown, setFiltersShown] = useState(() => !phone && kept(FILTERS_SHOWN_KEY) !== "no");
   // the row whose Cancel or Delete was pressed, and the button that gets the focus back
   const [cancelling, setCancelling] = useState<Run | null>(null);
   const [asking, setAsking] = useState(false);
@@ -718,17 +707,18 @@ export function RunsPage() {
   useEffect(() => {
     if (arrived?.length) saidLine.current?.focus();
   }, [arrived]);
-  useEffect(() => setSelected(new Set()), [states, q]);
+  useEffect(() => setSelected(new Set()), [states, q, filterKey, page, size]);
   // the chosen item stays in view where the control scrolls sideways (the phone, ui-spec §12.6)
   useEffect(() => {
     document.querySelector(".sp-runs .sp-seg input:checked")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }, [filter, target]);
+  }, [filter]);
 
   useEffect(() => {
     document.title = "Runs · Spectio";
   }, []);
   useEffect(() => {
     const timer = setTimeout(() => {
+      if (typed.trim() === q) return; // nothing new: the page of the URL stays
       written.current = typed.trim();
       setSearch({ q: written.current });
     }, 250);
@@ -745,20 +735,31 @@ export function RunsPage() {
   const query = useRef(new AbortController());
   const loads = useRef(0);
   const load = useCallback(
-    (merge = false, since = 0) => {
+    (since = 0) => {
       const { signal } = query.current;
       const mine = ++loads.current;
       const stale = () => signal.aborted || mine !== loads.current;
-      Promise.all([listRuns({ state: states, q, sort, target, limit: PAGE }, signal), sharedSummary(since)])
-        .then(([page, sum]) => {
+      const filters = { q, ...serverFilters(JSON.parse(filterKey) as RunsFilterValues) };
+      const offset = (page - 1) * size;
+      Promise.all([
+        listRuns({ state: states, sort, ...filters, limit: size, offset: offset || undefined }, signal),
+        sharedSummary(since),
+        q || filterKey !== "{}" ? runsSummary(filters, signal) : null,
+      ])
+        .then(([found, every, some]) => {
           if (stale()) return;
-          setList((shown) => (merge ? refresh(shown, page, !sort) : { rows: page.items ?? [], next: page.next ?? null }));
-          setSummary(sum);
+          const rows = found.items ?? [];
+          const total = found.total ?? offset + rows.length;
+          setSummary(every);
+          setMatching(some ?? every);
           setError(null);
+          // runs were deleted, or a page typed in the URL is past the end: the last page
+          if (!rows.length && page > 1) setSearch({ page: Math.max(1, Math.ceil(total / size)) });
+          else setList({ rows, total });
         })
         .catch((e: Error) => stale() || setError(e.message));
     },
-    [states, q, sort, target],
+    [states, q, sort, filterKey, page, size],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -766,27 +767,19 @@ export function RunsPage() {
     load();
     return () => controller.abort();
   }, [load]);
-  useFrames((frame) => load(true, frame));
+  useFrames((frame) => load(frame));
 
-  const held = list?.rows ?? null;
-  // only a visible column's filter applies, as in AdminTable
-  const filterable = Object.keys(FILTERS_BY_COLUMN).filter((id) => columnState.isVisible(id as RunColumn) && !(narrow && id === "started_at"));
-  const activeFilters = filterable.filter((id) => (columnFilters[id] ?? "") !== "");
-  const runs = held && activeFilters.length ? held.filter((r) => activeFilters.every((id) => matchesFilter(FILTERS_BY_COLUMN[id].kind, FILTERS_BY_COLUMN[id].value(r), columnFilters[id]))) : held;
-  const next = list?.next ?? null;
-  const more = () => {
-    const { signal } = query.current;
-    listRuns({ state: states, q, sort, target, limit: PAGE, cursor: next }, signal)
-      .then((page) => {
-        if (signal.aborted) return;
-        const items = page.items ?? [];
-        const ids = new Set(items.map((r) => r.id));
-        setList((shown) => ({ rows: [...(shown?.rows ?? []).filter((r) => !ids.has(r.id)), ...items], next: page.next ?? null }));
-      })
-      .catch((e: Error) => signal.aborted || setError(e.message));
+  const runs = list?.rows ?? null;
+  const pages = Math.max(1, Math.ceil((list?.total ?? 0) / size));
+  const top = useRef<HTMLDivElement>(null);
+  /** Another page, its first row in view. */
+  const goTo = (to: number) => {
+    setSaid([]);
+    setSearch({ page: to });
+    if ((top.current?.getBoundingClientRect().top ?? 0) < 0) top.current?.scrollIntoView?.({ block: "start" });
   };
 
-  const chosen = (runs ?? []).filter((r) => selected.has(r.id)); // a filtered-out row is not acted on
+  const chosen = (runs ?? []).filter((r) => selected.has(r.id)); // a row that left the page is not acted on
   const live = chosen.filter((r) => !isTerminal(r.state)).length;
   const why = live
     ? `${plural(live, "selected run has", "selected runs have")} not ended: cancel ${live === 1 ? "it" : "them"} first`
@@ -821,7 +814,7 @@ export function RunsPage() {
       setPinned(run.id, !run.pinned)
         .then(() => {
           setSaid([]);
-          load(true, nextSeq());
+          load(nextSeq());
         })
         .catch((e: Error) => {
           pinning.current = null;
@@ -852,7 +845,7 @@ export function RunsPage() {
     cancelRun(run.id)
       .then(() => {
         setSaid([`Cancelling ${runName(run)}`]);
-        load(true, nextSeq());
+        load(nextSeq());
         // the Cancel button goes once the run is cancelling
         setTimeout(() => saidLine.current?.focus());
       })
@@ -865,16 +858,14 @@ export function RunsPage() {
   const clearFilters = () => {
     setTyped("");
     written.current = "";
-    setColumnFilters({});
-    setSearch({ state: undefined, q: "", target: undefined });
+    navigate({ search: (prev) => runsSearch({ sort: prev.sort }), replace: true });
   };
   const deleted = (lines: string[], ids: string[]) => {
-    // a refresh keeps the rows Load more added that the first page lacks, as a deleted run is
     const gone = new Set(ids);
-    setList((l) => l && { ...l, rows: l.rows.filter((r) => !gone.has(r.id)) });
+    setList((l) => l && { rows: l.rows.filter((r) => !gone.has(r.id)), total: l.total - gone.size });
     setSelected(new Set());
     setSaid(lines);
-    load(true, nextSeq());
+    load(nextSeq());
     setTimeout(() => saidLine.current?.focus());
   };
   const onSort = (e: SortChangedEvent<Run>) => {
@@ -883,9 +874,9 @@ export function RunsPage() {
     const col = e.columns?.find((c) => c.getSort());
     setSearch({ sort: col ? `${col.getSort() === "desc" ? "-" : ""}${col.getColId()}`  as RunsSort : undefined });
   };
-  // The Scope buttons once single targets can exist here: the flag, or a run that has one
+  // The Scope filter once single targets can exist here: the flag, or a run that has one
   // (a terminal run is captured whatever the flag says; api §5.10).
-  const scoped = !!server?.features?.single_target || target !== undefined || !!list?.rows.some((r) => r.target);
+  const scoped = !!server?.features?.single_target || !!list?.rows.some((r) => r.target);
   // each end of the data trail once a shown run has it (api §7)
   const trail: Record<string, boolean> = {
     data_from: !!list?.rows.some((r) => hasTrail(r, "from")),
@@ -897,11 +888,9 @@ export function RunsPage() {
     .map(
       (c): ColDef<Run> =>
         c.colId && SORTABLE.has(c.colId)
-          ? { ...c, sortable: true, unSortIcon: true, comparator: keep, sortingOrder: ["asc", "desc", null], sort: sort === c.colId ? "asc" : sort === `-${c.colId}` ? "desc" : null }
+          ? { ...c, sortable: true, unSortIcon: true, comparator: serverOrder, sortingOrder: ["asc", "desc", null], sort: sort === c.colId ? "asc" : sort === `-${c.colId}` ? "desc" : null }
           : c,
-    )
-    // the filter row is the grid's floating filters, drawn by RunFilter; the grid itself filters nothing
-    .map((c): ColDef<Run> => (c.colId && c.colId in FILTERS_BY_COLUMN ? { ...c, filter: true, floatingFilter: filtersShown, floatingFilterComponent: RunFilter, suppressFloatingFilterButton: true, suppressHeaderFilterButton: true } : c));
+    );
   // the Select box, the pin and the actions keep their place; the others are in the order the user
   // dragged them to
   const columns = [
@@ -916,34 +905,21 @@ export function RunsPage() {
     setOrder([...ids, ...order.filter((id) => !ids.includes(id))]);
   };
 
-  const total = count(summary, null);
-  const filtered = filter !== 0 || q !== "" || target !== undefined;
-  // "of N" only while the filter's total is known from the summary (ui-spec §4.11), which counts
-  // by state, not by target.
-  const shownTotal = q === "" && !target && summary ? count(summary, FILTERS[filter].states) : null;
-  const columnFiltered = activeFilters.length > 0;
+  const all = count(summary, null);
+  const filtered = filter !== 0 || q !== "" || filterKey !== "{}";
   const nothing = runs?.length === 0;
-  const firstUse = nothing && !filtered && !columnFiltered;
+  const firstUse = nothing && !filtered;
   // only the Scope filter is on, and it finds no single-step run (ui-spec §4.15)
-  const noStep = nothing && target === "any" && filter === 0 && q === "" && !columnFiltered;
-  const scopeControl = scoped && (
-    <SegmentedControl
-      className="sp-seg sp-scope-seg"
-      size="sm"
-      aria-label="Scope"
-      value={target ?? "all"}
-      onChange={(value) => setSearch({ target: value === "all" ? undefined : (value as "any" | "none") })}
-      data={TARGETS.map((t) => ({
-        value: t.key ?? "all",
-        label: (
-          <span className="sp-segment">
-            <Icon name={t.icon} />
-            {t.label}
-          </span>
-        ),
-      }))}
-    />
-  );
+  const noStep = nothing && values.target !== undefined && values.target !== "none" && FILTER_KEYS.every((k) => k === "target" || !values[k]) && filter === 0 && q === "";
+  const toggleFilters = () => {
+    if (!phone) keep(FILTERS_SHOWN_KEY, filtersShown ? "no" : "yes");
+    setFiltersShown((v) => !v);
+  };
+  const changeFilters = (change: RunsFilterValues) => {
+    setSaid([]);
+    setSearch(change);
+  };
+  const first = (page - 1) * size + 1;
   return (
     <div className="sp-runs sp-runs-list" data-density={density}>
       <PageHead
@@ -953,7 +929,7 @@ export function RunsPage() {
         sub={
           <>
             <span>
-              {total} {total === 1 ? "run" : "runs"}
+              {all} {all === 1 ? "run" : "runs"}
             </span>
             <span>{count(summary, ACTIVE)} active</span>
             <LiveStatus />
@@ -970,7 +946,7 @@ export function RunsPage() {
         label="Filter runs"
         search={
           <ToolbarSearch
-            label="Filter by run name"
+            label="Search a run or a pipeline"
             value={typed}
             onChange={(value) => {
               setSaid([]);
@@ -983,8 +959,8 @@ export function RunsPage() {
             <FilterToggle
               label="Filters"
               shown={filtersShown}
-              active={columnFiltered || target !== undefined}
-              onToggle={() => setFiltersShown((v) => !v)}
+              active={filterKey !== "{}"}
+              onToggle={toggleFilters}
             />
             {!phone && (
               <ActionIcon variant="default" size="lg" aria-label="Copy link to this list" onClick={copyLink}>
@@ -1001,7 +977,7 @@ export function RunsPage() {
         ))}
       </div>
 
-      <div className="sp-runs-panel">
+      <div ref={top} className="sp-runs-panel">
         {!firstUse && (
           <div className="sp-runs-ptop">
             {/* One item per filter, its icon and its count muted (#161, inbox Thomas); the count is
@@ -1020,15 +996,15 @@ export function RunsPage() {
                     <span className="sp-segment" aria-hidden="true">
                       <Icon name={f.icon} />
                       {f.label}
-                      <span className="sp-seg-count">{shortCount(count(summary, f.states))}</span>
+                      <span className="sp-seg-count">{shortCount(count(matching, f.states))}</span>
                     </span>
-                    <VisuallyHidden>{`${f.label}, ${count(summary, f.states)}`}</VisuallyHidden>
+                    <VisuallyHidden>{`${f.label}, ${count(matching, f.states)}`}</VisuallyHidden>
                   </>
                 ),
               }))}
             />
             {!phone && <TableDisplayMenu columns={columnState} density={density} defaultDensity={DEFAULT_DENSITY} onDensityChange={changeDensity} />}
-            {!phone && (filtersShown || target !== undefined) && scopeControl}
+            {!phone && (filtersShown || filterKey !== "{}") && <RunsFilters values={values} scoped={scoped} onChange={changeFilters} onClear={() => changeFilters(Object.fromEntries(FILTER_KEYS.map((k) => [k, undefined])))} />}
           </div>
         )}
         {error && <ErrorPanel onRetry={() => load()}>The runs could not be read: {error}</ErrorPanel>}
@@ -1067,7 +1043,6 @@ export function RunsPage() {
             </Button>
           </div>
         )}
-        <ColumnFilters.Provider value={{ values: columnFilters, set: (colId, value) => setColumnFilters((was) => ({ ...was, [colId]: value })), runs: held ?? [] }}>
           <Rows.Provider value={rows}>
             <div className="sp-runs-rows" data-stale={!!error || undefined}>
               {!!runs?.length && phone && (
@@ -1078,16 +1053,15 @@ export function RunsPage() {
                 </ul>
               )}
               {/* AG Grid is its own chunk, loaded with the desktop list; the phone keeps its cards (ui-spec §4.13) */}
-              {!!held?.length && !phone && (
+              {!!runs?.length && !phone && (
                 <LazyGrid<Run>
                   loadingLine="Loading the runs…"
                   label="Runs"
                   className="sp-grid-runs"
-                  rowData={runs ?? []}
+                  rowData={runs}
                   columnDefs={columns}
                   rowHeight={density === "compact" ? ROW_HEIGHT_COMPACT : ROW_HEIGHT}
                   headerHeight={40}
-                  floatingFiltersHeight={FILTER_ROW_HEIGHT}
                   suppressMovableColumns={false}
                   onColumnMoved={onColumnMoved}
                   defaultColDef={{ sortable: false, suppressHeaderMenuButton: true }}
@@ -1101,22 +1075,33 @@ export function RunsPage() {
               )}
             </div>
           </Rows.Provider>
-        </ColumnFilters.Provider>
-        {!!held?.length && (
+        {!!runs?.length && (
           <div className="sp-runs-foot">
             <p className="sp-foot-line">
-              {columnFiltered
-                ? `${runs?.length ?? 0} of ${held.length} loaded runs match the column filters`
-                : shownTotal !== null
-                  ? `${held.length} of ${shownTotal} runs`
-                  : `${held.length} ${held.length === 1 ? "run" : "runs"}`}{" "}
-              · {held.some((r) => r.pinned) && "pinned first, then "}
+              {list!.total > runs.length ? `${first}–${first + runs.length - 1} of ${plural(list!.total, "run", "runs")}` : plural(runs.length, "run", "runs")} ·{" "}
+              {runs.some((r) => r.pinned) && "pinned first, then "}
               {(sort && SORTS[sort]) ?? "newest first"}
             </p>
-            {next && (
-              <Button variant="default" onClick={more}>
-                Load more
-              </Button>
+            {list!.total > PAGE_SIZES[0] && (
+              <div className="sp-runs-pager">
+                <label className="sp-runs-size">
+                  Runs per page
+                  <NativeSelect size="xs" value={String(size)} onChange={(e) => changeSize(Number(e.currentTarget.value))} data={PAGE_SIZES.map(String)} />
+                </label>
+                {pages > 1 && (
+                  <Pagination
+                    component="nav"
+                    aria-label="Pages of runs"
+                    size={phone ? "lg" : "sm"}
+                    siblings={phone ? 0 : 1}
+                    value={page}
+                    total={pages}
+                    onChange={goTo}
+                    getItemProps={(n) => ({ "aria-label": `Page ${n}` })}
+                    getControlProps={(control) => ({ "aria-label": control === "next" ? "Next page" : "Previous page" })}
+                  />
+                )}
+              </div>
             )}
           </div>
         )}
@@ -1124,7 +1109,7 @@ export function RunsPage() {
 
       {phone && (
         <Drawer opened={filtersShown} onClose={() => setFiltersShown(false)} position="bottom" title="Filters" returnFocus closeButtonProps={{ "aria-label": "Close the filters" }} classNames={{ content: "sp-bottom-sheet sp-runs-sheet", title: "sp-sheet-title" }}>
-          {scopeControl}
+          <RunsFilters values={values} scoped={scoped} onChange={changeFilters} />
           <NativeSelect
             label="Sort"
             value={sort ?? ""}
@@ -1135,7 +1120,7 @@ export function RunsPage() {
             <Button variant="default" onClick={clearFilters}>
               Clear
             </Button>
-            <Button variant="filled" onClick={() => setFiltersShown(false)}>{shownTotal === null ? "Show the runs" : `Show ${shownTotal} ${shownTotal === 1 ? "run" : "runs"}`}</Button>
+            <Button variant="filled" onClick={() => setFiltersShown(false)}>{list ? `Show ${plural(list.total, "run", "runs")}` : "Show the runs"}</Button>
           </div>
         </Drawer>
       )}

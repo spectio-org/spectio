@@ -3,9 +3,11 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { type Run, type RunDetail, type Stage, getRun, listStages } from "../api";
 import { Icon } from "../icons";
+import { BarTip, tallies } from "../runs/BarTip";
 import { failureCulprit } from "../runs/FailureBanner";
 import { ResumeAction } from "../runs/ResumeDialog";
 import { Pipeline, ProcessName, RunLink, StateWord, failureText, runName, shortFailure, tasksText } from "../runs/RunState";
+import { SegBar, SegLegend } from "../runs/RunVisuals";
 import { classWord, lastSegment, plural, tone, words } from "../runs/stateWord";
 import { useServer } from "../server";
 import { Ago } from "../shell/Ago";
@@ -100,6 +102,18 @@ function AttentionRow({ run }: { run: Run }) {
       <span className="sp-home-run-side">
         <StateWord state={run.state} />
       </span>
+      {run.summary.tasks.total > 0 && (
+        <span className="sp-home-run-prog">
+          <BarTip title={`${words(run.workflow.engine).Units} of ${name}`} lines={tallies(run.task_counts, run.summary.tasks.total)}>
+            <span className="sp-prog-bar">
+              <SegBar counts={run.task_counts} of={run.summary.tasks.total} />
+            </span>
+          </BarTip>
+          <span className="sp-home-run-legend">
+            <SegLegend counts={run.task_counts} label={`${name}, ${units} by state`} />
+          </span>
+        </span>
+      )}
       {failed ? <FailedWhy run={run} detail={detail} /> : <GateWhy run={run} />}
       <span className="sp-home-acts">
         {failed ? (

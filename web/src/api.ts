@@ -927,17 +927,32 @@ export type RunsSort =
   | "-ended_at"
   | `${"" | "-"}${"name" | "state" | "started_at" | "duration"}`;
 
-export interface RunsQuery {
-  state?: string;
-  /** `any`: runs that target one module or rule; `none`: whole-pipeline runs (api §5.10). */
-  target?: "any" | "none";
+/** The filters `GET /runs` and `GET /runs:summary` share (api §5). */
+export interface RunsFilter {
+  /** Anywhere in the run's or the pipeline's name. */
   q?: string;
+  /** `any`: runs that target one module or rule; `none`: whole-pipeline runs (api §5.10). */
+  target?: "any" | "none" | "module" | "rule";
+  engine?: "nextflow" | "snakemake";
+  source?: "nf-core" | "snakemake-workflows" | "module-registry" | "git" | "local";
+  /** The pipeline's name, whole. */
+  workflow?: string;
+  /** The class of a failed run's failure. */
+  failure?: string;
+  since?: string;
+  until?: string;
+}
+
+export interface RunsQuery extends RunsFilter {
+  state?: string;
   sort?: RunsSort;
   limit?: number;
   cursor?: string | null;
+  offset?: number;
 }
 
-export function listRuns(params: RunsQuery, signal?: AbortSignal): Promise<Page<Run>> {
+/** `total`: every run the filters keep; absent from an older server. */
+export function listRuns(params: RunsQuery, signal?: AbortSignal): Promise<Page<Run> & { total?: number }> {
   return call(`/runs${query({ ...params })}`, { signal });
 }
 
@@ -959,8 +974,24 @@ export function setPinned(id: string, pinned: boolean): Promise<RunDetail> {
   return call(run(id), { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ pinned }) });
 }
 
-export function runsSummary(signal?: AbortSignal): Promise<Summary> {
-  return call("/runs:summary?group_by=state", { signal });
+/** One local day of `GET /runs:activity`: the runs created that day, by how they stand now. */
+export interface RunsDay {
+  day: string;
+  succeeded: number;
+  failed: number;
+  cancelled: number;
+  active: number;
+  tasks_done: number;
+}
+
+/** Every run created since `since`, counted by day; the days follow `utc_offset`, in minutes. */
+export function runsActivity(params: { since: string; utc_offset: number }, signal?: AbortSignal): Promise<{ days: RunsDay[] }> {
+  return call(`/runs:activity${query(params)}`, { signal });
+}
+
+/** How many runs the filters keep, by state or by one of the filters' own values. */
+export function runsSummary(params: RunsFilter & { group_by?: "state" | "engine" | "source" | "workflow" | "target" | "failure" } = {}, signal?: AbortSignal): Promise<Summary> {
+  return call(`/runs:summary${query({ group_by: "state", ...params })}`, { signal });
 }
 
 export function getRun(id: string, signal?: AbortSignal): Promise<RunDetail> {

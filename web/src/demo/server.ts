@@ -746,15 +746,37 @@ export function answer(url: URL, method = "GET", body?: string): Response {
     const block = sourceOf(q.get("name") ?? "");
     return block ? json(200, block) : missing("This step's code");
   }
+  if (path === "/runs:activity") {
+    const days: Record<string, Record<string, number | string>> = {};
+    for (const r of EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)) {
+      const day = String(r!.created_at).slice(0, 10);
+      const d = (days[day] ??= { day, succeeded: 0, failed: 0, cancelled: 0, active: 0, tasks_done: 0 });
+      const kind = ["succeeded", "failed", "cancelled"].includes(String(r!.state)) ? String(r!.state) : "active";
+      d[kind] = Number(d[kind]) + 1;
+      d.tasks_done = Number(d.tasks_done) + (r!.summary as { tasks: { done: number } }).tasks.done;
+    }
+    return json(200, { days: Object.values(days) });
+  }
   if (path === "/runs:summary") {
+    const by = q.get("group_by") ?? "state";
     const groups: Record<string, number> = {};
-    for (const r of EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)) groups[String(r!.state)] = (groups[String(r!.state)] ?? 0) + 1;
+    for (const r of EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)) {
+      const key = by === "state" ? r!.state : by === "engine" ? (r!.workflow as { engine?: string }).engine : null;
+      if (key) groups[String(key)] = (groups[String(key)] ?? 0) + 1;
+    }
     return json(200, { groups: Object.entries(groups).map(([key, count]) => ({ key, count })) });
   }
   if (path === "/runs") {
     const states = q.get("state")?.split(",");
-    const items = (EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)).filter((r) => !states || states.includes(String(r!.state)));
-    return json(200, { items, next: null });
+    const engine = q.get("engine");
+    const text = q.get("q")?.toLowerCase();
+    const items = (EMPTY ? [] : [LIVE, DONE, SMK, ...Object.keys(EARLIER)].map(runOf)).filter(
+      (r) =>
+        (!states || states.includes(String(r!.state))) &&
+        (!engine || (r!.workflow as { engine?: string }).engine === engine) &&
+        (!text || String(r!.name).toLowerCase().includes(text)),
+    );
+    return json(200, { items, next: null, total: items.length });
   }
   const work = /^\/tasks\/[^/]+\/attempts\/\d+\/workdir\/(stat|text|raw)\/(.+)$/.exec(path);
   if (work) return fileReply(work[1], work[2], "/scratch/demo/spectio-runs/work/ab/cdef");

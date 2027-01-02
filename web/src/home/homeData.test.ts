@@ -7,29 +7,15 @@ const NOW = new Date(2026, 11, 7, 15, 0); // 7 Dec 2026, 15:00 local
 const at = (day: number, month = 11) => new Date(2026, month, day, 10).toISOString();
 const r = (over: Record<string, unknown>) => run(over) as unknown as Run;
 
-test("activity counts each run on the local day it was created, today last, and the rate leaves cancelled out", () => {
-  const runs = [
-    r({ id: "a", state: "running", created_at: at(7) }),
-    r({ id: "b", state: "succeeded", created_at: at(6) }),
-    r({ id: "c", state: "failed", created_at: at(6) }),
-    r({ id: "d", state: "cancelled", created_at: at(1) }),
-    r({ id: "e", state: "succeeded", created_at: at(23, 10) }), // 23 Nov, 14 days back: out
-  ];
-  const a = activity(runs, NOW);
+test("activity lays the server's days on the last 14, today last, and leaves older ones out", () => {
+  const day = (d: string, over: object) => ({ day: d, succeeded: 0, failed: 0, cancelled: 0, active: 0, tasks_done: 0, ...over });
+  const a = activity([day("2026-11-23", { succeeded: 9, tasks_done: 9 }), day("2026-12-01", { cancelled: 1, tasks_done: 24 }), day("2026-12-06", { succeeded: 1, failed: 1, tasks_done: 48 }), day("2026-12-07", { active: 1, tasks_done: 24 })], NOW);
   expect(a.days).toHaveLength(14);
   expect(a.days[0].day).toBe("2026-11-24");
   expect(a.days[13]).toMatchObject({ day: "2026-12-07", active: 1 });
   expect(a.days[12]).toMatchObject({ day: "2026-12-06", succeeded: 1, failed: 1 });
   expect(a.days[7]).toMatchObject({ day: "2026-12-01", cancelled: 1 });
-  expect(a.runs).toBe(4);
-  expect(a.tasks).toBe(4 * 24);
-  expect(a.successRate).toBe(50);
-  expect(a.partial).toBe(false);
-});
-
-test("activity is partial when a next page may still hold runs of the window", () => {
-  expect(activity([r({ created_at: at(3) })], NOW, true).partial).toBe(true);
-  expect(activity([r({ created_at: at(3) }), r({ created_at: at(1, 10) })], NOW, true).partial).toBe(false);
+  expect([a.runs, a.tasks, a.successRate]).toEqual([4, 96, 50]);
   expect(activity([], NOW).successRate).toBeNull();
 });
 

@@ -5,6 +5,7 @@ import { type Process, type RunDetail, type Task, listTasks } from "../api";
 import { Icon, type IconName } from "../icons";
 import { useFrames } from "../live";
 import { Tag } from "../shell/ui";
+import { BarTip, tallies } from "./BarTip";
 import { bytes, percent, usedOf } from "./resources";
 import { LazyGrid } from "./LazyGrid";
 import { CheckpointMark, NameTip, ProcessName, Progress, Word, taskLabel } from "./RunState";
@@ -111,7 +112,15 @@ export function ProcessRows({
                 <ProcessName name={p.process} />
                 {p.is_checkpoint && <CheckpointMark />}
               </span>
-              {all > 0 ? <SegBar counts={p.counts} lower={p.lower_bound} /> : <span />}
+              {all > 0 ? (
+                <BarTip title={lastSegment(p.process)} lines={tallies(p.counts)} note={word}>
+                  <span className="sp-prog-bar">
+                    <SegBar counts={p.counts} lower={p.lower_bound} />
+                  </span>
+                </BarTip>
+              ) : (
+                <span />
+              )}
               <span className="sp-prow-count">
                 {all ? <Progress done={done} total={all} lower={p.lower_bound} /> : <span className="sp-done">{noneText(p, w, ended)}</span>}
               </span>
@@ -366,6 +375,11 @@ export function ProcessFocus({
         <h3 className="sp-focus-name sp-mono">
           <span aria-hidden="true">{name}</span>
           <span className="sp-sr">{p.process}</span>
+          {name !== p.process && (
+            <span className="sp-focus-path" aria-hidden="true">
+              in {p.process.slice(0, -name.length - 1).split(":").join(" › ")}
+            </span>
+          )}
         </h3>
         <span className="sp-focus-facts">
           <Word state={state} word={word} />

@@ -3,9 +3,11 @@ import { Table } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import type { Run } from "../api";
 import { Icon } from "../icons";
-import { Progress, RunLink, StateWord } from "../runs/RunState";
+import { BarTip, tallies } from "../runs/BarTip";
+import { Progress, RunLink, StateWord, runName } from "../runs/RunState";
 import { RunCard } from "../runs/RunsPage";
-import { duration, plural } from "../runs/stateWord";
+import { SegBar } from "../runs/RunVisuals";
+import { duration, plural, words } from "../runs/stateWord";
 import { Ago } from "../shell/Ago";
 import { EngineMark } from "../shell/EngineMark";
 import { HomeCard } from "./HomeCard";
@@ -45,7 +47,7 @@ export function FinishedTable({ runs, phone }: { runs: Run[]; phone: boolean }) 
                 <Table.Th>
                   <span className="sp-sr">Engine</span>
                 </Table.Th>
-                <Table.Th data-align="right">Tasks</Table.Th>
+                <Table.Th>Tasks</Table.Th>
                 <Table.Th data-align="right">Duration</Table.Th>
                 <Table.Th data-align="right">Ended</Table.Th>
               </Table.Tr>
@@ -68,8 +70,18 @@ export function FinishedTable({ runs, phone }: { runs: Run[]; phone: boolean }) 
                     <Table.Td>
                       <EngineMark engine={w.engine} size={18} />
                     </Table.Td>
-                    <Table.Td data-align="right">
-                      <Progress done={t.done} total={t.total} lower={t.lower_bound} />
+                    <Table.Td>
+                      <span className="sp-home-tasks">
+                        <Progress done={t.done} total={t.total} lower={t.lower_bound} />
+                        {t.total > 0 && (
+                          <BarTip title={`${words(w.engine).Units} of ${runName(run)}`} lines={tallies(run.task_counts, t.total)}>
+                            <span className="sp-prog-bar">
+                              <SegBar counts={run.task_counts} of={t.total} size="sm" />
+                            </span>
+                          </BarTip>
+                        )}
+                        {t.failed > 0 && <span className="sp-bad-inline">{t.failed} failed</span>}
+                      </span>
                     </Table.Td>
                     <Table.Td data-align="right">{duration(run.started_at, run.ended_at)}</Table.Td>
                     <Table.Td data-align="right">

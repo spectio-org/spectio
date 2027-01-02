@@ -104,6 +104,13 @@ export const isTerminal = (state: RunState): boolean =>
 export const total = (counts: Counts) => Object.values(counts).reduce((a, b) => a + b, 0);
 /** The last segment of a process name (`NFCORE:RNASEQ:ALIGN` → `ALIGN`). */
 export const lastSegment = (name: string) => name.split(":").pop() ?? name;
+/** A stage's name on one line. A detected stage is named after every step it starts with ("Fastq
+ * check, Fastqc, Bwa index…"): its first step, and how many more. `full` is the name as given. */
+export function stageName(s: { name: string | null; position: number }): { short: string; full: string } {
+  const full = s.name ?? `Stage ${s.position}`;
+  const parts = full.split(/, | \+ /);
+  return { short: parts.length > 1 ? `${parts[0]} + ${parts.length - 1} more` : full, full };
+}
 export const sum = (counts: Counts, ...states: string[]) => states.reduce((n, s) => n + (counts[s] ?? 0), 0);
 
 /** A process or rule has no stored state: its word comes from its task counts and says what is
