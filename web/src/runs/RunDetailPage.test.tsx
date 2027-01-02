@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { viewport, DETAIL, FakeEventSource, NO_RESOURCES, VERSION, app, fetched, json, run, serve, stubStream } from "../testing";
@@ -36,7 +36,10 @@ async function runHeader() {
   return (await screen.findByRole("heading", { level: 1 })).closest("header")!;
 }
 
-/** Run C folds the Facts on every tab: a test that reads a fact opens them first. */
+/** The facts, folded at the bottom of the Summary. */
+const factsRegion = () => screen.getByRole("region", { name: "Facts" });
+
+/** The Facts are folded: a test that reads a fact opens them first. */
 async function openFacts() {
   const button = await screen.findByRole("button", { name: /^Facts/ });
   if (button.getAttribute("aria-expanded") !== "true") await userEvent.click(button);
@@ -116,22 +119,27 @@ test("the facts say the head is not started yet while head is null", async () =>
   expect(await screen.findByText("Not started yet")).toBeInTheDocument();
 });
 
-test("with no stage, the flat processes list and its line", async () => {
+test("with no stage, the processes in one table, with no stage row and no message about it", async () => {
   detail();
   app(`/runs/${ID}`);
-  expect(
-    await screen.findByText("No stages for this pipeline: processes as the engine reports them."),
-  ).toBeInTheDocument();
-  const list = screen.getByRole("list", { name: "Processes" });
-  const align = within(list).getByText("NFCORE:RNASEQ:ALIGN").closest("li")!;
-  expect(within(align).getByText("Running")).toBeInTheDocument();
-  expect(within(within(list).getByText("NFCORE:RNASEQ:FASTQC").closest("li")!).getByText("Succeeded")).toBeInTheDocument();
+  const table = await screen.findByRole("table", { name: "Processes" });
+  expect(screen.getByRole("button", { name: "Show process NFCORE:RNASEQ:ALIGN" })).toHaveAccessibleDescription("Running");
+  expect(screen.getByRole("button", { name: "Show process NFCORE:RNASEQ:FASTQC" })).toHaveAccessibleDescription("Succeeded");
+  expect(within(table).queryByRole("button", { expanded: false })).toBeNull();
+  expect(screen.queryByText(/No stages for this pipeline/)).toBeNull();
 });
 
-test("with stages, the stage list and the header line", async () => {
+test("with stages, one row per stage in order; the running one is open, a press opens another", async () => {
   detail(
     {},
     {
+      [`${URL_}/processes`]: {
+        items: [
+          { process: "NFCORE:RNASEQ:FASTQC", stage_id: "st1", counts: { succeeded: 12 }, retries: 0 },
+          { process: "NFCORE:RNASEQ:ALIGN", stage_id: "st2", counts: { succeeded: 12, running: 3 }, retries: 1 },
+          { process: "NFCORE:RNASEQ:MULTIQC", stage_id: null, counts: {}, retries: 0 },
+        ],
+      },
       [`${URL_}/stages`]: {
         items: [
           { id: "st1", position: 1, name: "QC", source: "detected", state: "completed", task_counts: { succeeded: 12 } },
@@ -141,11 +149,22 @@ test("with stages, the stage list and the header line", async () => {
     },
   );
   app(`/runs/${ID}`);
-  expect(await screen.findByText(/1 of 2 stages done · 1 running/)).toBeInTheDocument();
-  // the stage's name is in the header's stage bar and in the Summary's stage list
-  expect(screen.getAllByText("QC")).toHaveLength(2);
-  expect(screen.getByText("Declared")).toBeInTheDocument();
-  expect(screen.queryByText(/No stages for this pipeline/)).toBeNull();
+  const table = await screen.findByRole("table", { name: "Stages" });
+  const stages = within(table).getAllByRole("button").filter((b) => b.hasAttribute("aria-expanded"));
+  expect(stages.map((b) => [b.textContent, b.getAttribute("aria-expanded")])).toEqual([
+    ["1QC, Succeeded", "false"],
+    ["2Align, Running", "true"],
+    ["Not in a stage, Pending", "false"],
+  ]);
+  expect(within(table).getByRole("button", { name: "Show process NFCORE:RNASEQ:ALIGN" })).toBeInTheDocument();
+  expect(within(table).queryByRole("button", { name: "Show process NFCORE:RNASEQ:FASTQC" })).toBeNull();
+  await userEvent.click(stages[0]);
+  expect(within(table).getByRole("button", { name: "Show process NFCORE:RNASEQ:FASTQC" })).toBeInTheDocument();
+  expect(screen.queryByText(/stages done|Detected|Declared/)).toBeNull();
+  // all the processes in one list, by search or by state
+  await userEvent.type(screen.getByRole("searchbox", { name: "Find a process" }), "multi");
+  expect(within(table).getByRole("button", { name: "Show process NFCORE:RNASEQ:MULTIQC" })).toBeInTheDocument();
+  expect(within(table).queryByRole("button", { name: "Show process NFCORE:RNASEQ:ALIGN" })).toBeNull();
 });
 
 test("the stages note says why declared stages were not applied, (P1 Task 27)", async () => {
@@ -155,19 +174,18 @@ test("the stages note says why declared stages were not applied, (P1 Task 27)", 
   });
   app(`/runs/${ID}`);
   expect(await screen.findByRole("note")).toHaveTextContent(note);
-  expect(screen.getByText(/No stages for this pipeline/)).toBeInTheDocument();
 });
 
-test("what an ended run does not record, and why, waits behind its button", async () => {
+test("what an ended run does not record, and why, is in the facts", async () => {
   const not_recorded = [
     { item: "commit", reason: "no clean Git checkout at launch" },
     { item: "graph", reason: "the engine sent none" },
   ];
   detail({}, { [URL_]: { ...DETAIL, ...run(), not_recorded } });
   app(`/runs/${ID}`);
-  await userEvent.click(await screen.findByRole("button", { name: "What this run did not record" }));
-  expect(screen.getByText("Git commit: no clean Git checkout at launch")).toBeInTheDocument();
-  expect(screen.getByText("graph: the engine sent none")).toBeInTheDocument();
+  await openFacts();
+  expect(screen.getByText("Git commit not recorded: no clean Git checkout at launch")).toBeInTheDocument();
+  expect(screen.getByText("graph not recorded: the engine sent none")).toBeInTheDocument();
 });
 
 test("the stages note over detected stages", async () => {
@@ -178,7 +196,6 @@ test("the stages note over detected stages", async () => {
   });
   app(`/runs/${ID}`);
   expect(await screen.findByRole("note")).toHaveTextContent(note);
-  expect(screen.getByText("Detected")).toBeInTheDocument();
 });
 
 test("the Stages card says what detected stages were grouped by (ui-spec §5.1.1)", async () => {
@@ -200,7 +217,7 @@ test("a note says what the SLURM memory floor raised at launch (api §5.7)", asy
 test("no stages note when the run has none", async () => {
   detail();
   app(`/runs/${ID}`);
-  await screen.findByText(/No stages for this pipeline/);
+  await screen.findByRole("table", { name: "Processes" });
   expect(screen.queryByRole("note")).toBeNull();
 });
 
@@ -314,31 +331,24 @@ test("UX-PAR-26: the Tasks tab filters by pressed state buttons and refreshes on
   expect(screen.getByText(/1 of 3 tasks/)).toBeInTheDocument();
 });
 
-test("UX-PAR-20/21/22: a Snakemake run reads jobs and rules; facts sit in the header with the engine mark", async () => {
+test("UX-PAR-20/21/22: a Snakemake run reads jobs and rules; facts sit under the Summary with the engine mark", async () => {
   detail({
     workflow: { engine: "snakemake", engine_version: "9.27.1", location: "/shared/demo-lab/pipelines/wgs", name: "wgs-germline", version: null },
   });
   app(`/runs/${ID}`);
   const header = await runHeader();
   expect(within(header).getByText("24 / 32 jobs")).toBeInTheDocument();
-  await openFacts();
-  expect(within(header).getByText("Snakemake 9.27.1 · test")).toBeInTheDocument();
-  expect(within(header).getByText("wgs-germline (no version declared)")).toBeInTheDocument();
-  expect(within(header).getAllByRole("img", { name: "Snakemake" }).length).toBeGreaterThan(0);
-  expect(within(header).getByText(`/scratch/alice/spectio-runs/${ID}`)).toBeInTheDocument();
   const chips = within(header).getByRole("list", { name: "Jobs by state" }); // CR-P3PARA-07
-  expect(within(chips).getByText("0 failed").closest("[data-tone]")).toHaveAttribute("data-tone", "failed");
   expect(within(chips).getByText("1 retried")).toBeInTheDocument();
-  expect(screen.getByRole("list", { name: "Rules" })).toBeInTheDocument();
+  expect(within(chips).queryByText("0 failed")).toBeNull();
+  await openFacts();
+  const facts = factsRegion();
+  expect(within(facts).getByText("Snakemake 9.27.1 · test")).toBeInTheDocument();
+  expect(within(facts).getByText(`/scratch/alice/spectio-runs/${ID}`)).toBeInTheDocument();
+  expect(await screen.findByRole("table", { name: "Rules" })).toBeInTheDocument();
   // CR-P3PARA-03: the engine's mark beside the Pipeline fact.
-  const pipeline = within(header).getByText("wgs-germline (no version declared)").closest("dd")!;
+  const pipeline = within(facts).getByText("wgs-germline (no version declared)").closest("dd")!;
   expect(within(pipeline).getByRole("img", { name: "Snakemake" })).toBeInTheDocument();
-  // The facts stay on every tab, folded on the tabs other than Summary (UI-09, ui-spec §12.7).
-  await userEvent.click(screen.getByRole("tab", { name: "Logs" }));
-  const facts = within(within(await runHeader()).getByRole("region", { name: "Facts" })).getByRole("button", { name: /^Facts/ });
-  expect(facts).toHaveAttribute("aria-expanded", "false");
-  await userEvent.click(facts);
-  expect(within(await runHeader()).getByText("Snakemake 9.27.1 · test")).toBeInTheDocument();
   // CR-P3PARA-07: the Jobs tab names its filters and table in the engine's words.
   await userEvent.click(screen.getByRole("tab", { name: "Jobs" }));
   expect(screen.getByRole("group", { name: "Show jobs" })).toBeInTheDocument();
@@ -356,14 +366,14 @@ test("UX-PAR-25/16: a failed run opens on Why it failed, never blank, with a way
   app(`/runs/${ID}`);
   const why = await screen.findByRole("region", { name: "Why it failed" });
   // one banner, over the same Summary a running run has: the processes list is there too
-  expect(await screen.findByRole("list", { name: "Processes" })).toBeInTheDocument();
+  expect(await screen.findByRole("table", { name: "Processes" })).toBeInTheDocument();
   expect(within(why).getByText("tool error")).toBeInTheDocument();
   expect(within(why).getByText("2 tasks failed, and the run stopped")).toBeInTheDocument();
-  expect(within(await runHeader()).getByText(/^ended/)).toBeInTheDocument(); // "ended" and the <Ago> time after it
-  // The head has ended: folded, with its exit code as the summary.
-  expect(screen.getByRole("button", { name: /^The head has ended\s*exit 1/ })).toHaveAttribute("aria-expanded", "false");
-  expect(await screen.findByText(/Error in rule x/)).toBeInTheDocument();
-  await userEvent.click(within(why).getByRole("button", { name: "Tasks, filtered to Failed" }));
+  expect((await runHeader()).textContent).toContain("Stopped"); // and "ended" with its <Ago>
+  expect((await runHeader()).textContent).toContain(", ended ");
+  // an ended run has no log tail nor head card: the Facts have the head and its exit code
+  expect(screen.queryByRole("region", { name: /last lines|head has ended/ })).toBeNull();
+  await userEvent.click(within(why).getByRole("button", { name: "See the 2 failed tasks" }));
   expect(screen.getByRole("tab", { name: "Tasks" })).toHaveAttribute("aria-selected", "true");
   await waitFor(() => expect(fetched(mock)).toContain(`${URL_}/tasks?state=failed&limit=50`));
 });
@@ -374,6 +384,7 @@ test("a failed run says its failure once: short in the card, the full message on
     state: "failed",
     ended_at: "2026-10-31T08:00:00+00:00",
     failure: { class: "tool_error", message, task_id: null, attempt_n: 1 },
+    actions: { resume: { allowed: true, reason: null } },
     head: { session: `spectio-${ID}`, node: "login1", alive: false, exit_code: 1, checked: true },
     summary: { tasks: { done: 24, total: 32, failed: 2, cached: 0 }, last_failure: null, stage_mode: "quarters" },
   });
@@ -389,12 +400,12 @@ test("a failed run says its failure once: short in the card, the full message on
   await userEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(within(why).getAllByText(/KeyError in file/)).toHaveLength(1);
-  // the way to the engine log sits with it, and the resume of the header is offered here too
+  // the way to the engine log sits with it, and Resume is in the header, once
   expect(within(why).getByRole("button", { name: "Open the engine log" })).toBeInTheDocument();
-  expect(within(why).getByRole("button", { name: "Resume" })).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "Resume" })).toHaveLength(1);
 });
 
-test("UX-PAR-23: the Summary aside opens the head by hand and tails the engine log", async () => {
+test("UX-PAR-23: a live run's Summary opens the head by hand and tails the engine log", async () => {
   detail({}, { "/api/v1/version": { ...VERSION, executor: "slurm" } });
   app(`/runs/${ID}`);
   const attach = await screen.findByRole("region", { name: "Open the head by hand" });
@@ -403,15 +414,18 @@ test("UX-PAR-23: the Summary aside opens the head by hand and tails the engine l
   expect(within(attach).getByRole("button", { name: "Copy the commands to open the head by hand" })).toBeInTheDocument();
   const log = screen.getByRole("region", { name: "Engine log · last lines" });
   expect(await within(log).findByText(/N E X T F L O W/)).toBeInTheDocument();
-  const params = screen.getByRole("button", { name: /^Parameters\s*2 set at launch/ });
-  expect(params).toHaveAttribute("aria-expanded", "false");
 });
 
-test("the log tail of an ended run reads Empty., and its lines carry the level tint", async () => {
-  detail({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00" }, { [`${URL_}/logs?source=engine`]: () => new Response("") });
+test("the log tail of a live run reads Empty so far.; an ended run has none", async () => {
+  detail({}, { [`${URL_}/logs?source=engine`]: () => new Response("") });
   app(`/runs/${ID}?tab=summary`);
   const log = await screen.findByRole("region", { name: "Engine log · last lines" });
-  expect(await within(log).findByText("Empty.")).toBeInTheDocument();
+  expect(await within(log).findByText("Empty so far.")).toBeInTheDocument();
+  cleanup();
+  detail({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00" });
+  app(`/runs/${ID}?tab=summary`);
+  await screen.findByRole("region", { name: "Facts" });
+  expect(screen.queryByRole("region", { name: "Engine log · last lines" })).toBeNull();
 });
 
 test("FU-P3-80: a frame for this run reads the Summary log tail again; none once the run has ended", async () => {
@@ -531,9 +545,9 @@ test("P3-parC: an nf-core/ pipeline shows the nf-core mark in the header tile an
   const header = await runHeader();
   await openFacts();
   expect(header.querySelector(".sp-mark-tile img")).toHaveAttribute("alt", "nf-core");
-  const pipeline = within(header).getByText("nf-core/rnaseq 3.27.0").closest("dd")!;
+  const pipeline = within(factsRegion()).getByText("nf-core/rnaseq 3.27.0").closest("dd")!;
   expect(within(pipeline).getByRole("img", { name: "nf-core" })).toBeInTheDocument();
-  const engine = within(header).getByText("Nextflow 26.10.4 · test").closest("dd")!;
+  const engine = within(factsRegion()).getByText("Nextflow 26.10.4 · test").closest("dd")!;
   expect(engine.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-nextflow"));
 });
 
@@ -636,26 +650,19 @@ test("P3-parC: an unknown tab or source in the URL falls back to the Summary and
   expect(fetched(mock).some((u) => u.includes("passwd"))).toBe(false);
 });
 
-test("P3-parC: the aside's All logs opens the Logs tab on the tail's source, with focus on the panel", async () => {
-  detail({
-    state: "failed",
-    ended_at: "2026-10-31T08:00:00+00:00",
-    head: { session: `spectio-${ID}`, node: "login1", alive: false, exit_code: 1, checked: true },
-  }, { [`${URL_}/logs?source=head-err`]: () => new Response("Error in rule x\n") });
+test("P3-parC: the Summary's All logs opens the Logs tab on the tail's source, with focus on the panel", async () => {
+  detail();
   const router = app(`/runs/${ID}`);
-  const tail = await screen.findByRole("region", { name: "Head errors · last lines" });
-  await userEvent.click(within(tail).getByRole("button", { name: /^Open the full head errors/ }));
+  const tail = await screen.findByRole("region", { name: "Engine log · last lines" });
+  await userEvent.click(within(tail).getByRole("button", { name: /^Open the full engine log/ }));
   expect(screen.getByRole("tab", { name: "Logs" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByRole("radio", { name: "Head errors" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "Engine log" })).toBeChecked();
   await waitFor(() => expect(screen.getByRole("tabpanel", { name: "Logs" })).toHaveFocus());
-  expect(router.state.location.search).toEqual({ tab: "logs", source: "head-err", from: "summary" });
+  expect(router.state.location.search).toEqual({ tab: "logs", source: "engine", from: "summary" });
 });
 
-test("FU-P3-124: a head with no head.err: the failed run's aside tails the engine log, and head-err is never asked for", async () => {
+test("FU-P3-124: a head with no head.err: the Summary tails the engine log, and head-err is never asked for", async () => {
   const mock = detail({
-    state: "failed",
-    ended_at: "2026-10-31T08:00:00+00:00",
-    head: { session: `spectio-${ID}`, node: "login1", alive: false, exit_code: 1, checked: true },
     head_logs: ["head-out"],
   });
   app(`/runs/${ID}`);
@@ -835,7 +842,7 @@ const FAILED_ALIGN = {
   work_dir: null,
 };
 
-test("a failed run: the banner names the job that failed first, with its exit code and last lines; Show the job opens it in the panel", async () => {
+test("a failed run: the banner names the job that failed first, with its exit code and last lines; its log button opens it in the panel", async () => {
   detail({
     state: "failed",
     ended_at: "2026-10-31T08:00:00+00:00",
@@ -851,14 +858,12 @@ test("a failed run: the banner names the job that failed first, with its exit co
   // the last lines only: the tail's first lines are cut
   expect(within(job).getByLabelText("ALIGN (S01), last lines")).not.toHaveTextContent(/^a\n/);
   expect(within(job).getByLabelText("ALIGN (S01), last lines")).toHaveTextContent("boom");
-  // the failed job's process is the one shown at the right, without a click
-  expect(await screen.findByRole("region", { name: "ALIGN, selected process" })).toBeInTheDocument();
-  await userEvent.click(within(job).getByRole("button", { name: "Show the job ALIGN (S01)" }));
+  await userEvent.click(within(job).getByRole("button", { name: "Open the log of ALIGN (S01)" }));
   expect(await screen.findByRole("region", { name: "ALIGN (S01), task" })).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("a failed run keeps the layout of a running one: the same header, tiles, tabs and process master-detail, with one banner", async () => {
+test("a failed run keeps the layout of a running one: the same header, tabs and table, with one banner", async () => {
   detail({
     state: "failed",
     ended_at: "2026-10-31T08:00:00+00:00",
@@ -869,11 +874,8 @@ test("a failed run keeps the layout of a running one: the same header, tiles, ta
   });
   app(`/runs/${ID}`);
   expect(await screen.findAllByRole("region", { name: "Why it failed" })).toHaveLength(1);
-  expect(screen.getByRole("list", { name: "Key figures" })).toBeInTheDocument();
   expect(screen.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
-  expect(await screen.findByRole("list", { name: "Processes" })).toBeInTheDocument();
-  // the failed process is preselected, so its failed task is already in the panel's table
-  expect(await screen.findByRole("region", { name: "ALIGN, selected process" })).toBeInTheDocument();
+  expect(await screen.findByRole("table", { name: "Processes" })).toBeInTheDocument();
   // no second layout: the old cards and their count line are gone
   expect(screen.queryByText(/First to fail/)).toBeNull();
 });
@@ -935,11 +937,11 @@ test("with every rule up to date the run reads 'Nothing to run' (ui-spec §5.2, 
 test("a rule waiting for a checkpoint reads 'Waiting for checkpoint <rule>', not Pending", async () => {
   snakemakeRun();
   app(`/runs/${ID}`);
-  const list = await screen.findByRole("list", { name: "Rules" });
-  const row = (name: string) => within(list).getByRole("button", { name: `Show rule ${name}` }).closest("li")!;
-  expect(within(row("segmentation_selection")).getByText("Waiting for checkpoint segmentation")).toBeInTheDocument();
+  const list = await screen.findByRole("table", { name: "Rules" });
+  const row = (name: string) => within(list).getByRole("button", { name: `Show rule ${name}` }).closest("tr")!;
+  expect(within(row("segmentation_selection")).getByRole("button")).toHaveAccessibleDescription("Waiting for checkpoint segmentation");
   expect(within(row("segmentation_selection")).queryByText("Pending")).toBeNull();
-  expect(within(row("samtools_faindex")).getByText("Up to date")).toBeInTheDocument();
+  expect(within(row("samtools_faindex")).getByRole("button")).toHaveAccessibleDescription("Up to date");
   // FU-P3-88a: a light mark, an icon and the word, not a filled chip
   const mark = within(row("segmentation")).getByText("Checkpoint");
   expect(mark.closest(".sp-chip")).toBeNull();
@@ -948,14 +950,14 @@ test("a rule waiting for a checkpoint reads 'Waiting for checkpoint <rule>', not
   // Not needed is greyed and listed after the others
   const names = within(list).getAllByRole("button", { name: /^Show rule / }).map((b) => b.getAttribute("aria-label"));
   expect(names[names.length - 1]).toBe("Show rule regenotype_SNVs");
-  expect(within(row("regenotype_SNVs")).getByText("Not needed in this run")).toBeInTheDocument();
+  expect(within(row("regenotype_SNVs")).getByRole("button")).toHaveAccessibleDescription("Not needed in this run");
   expect(row("regenotype_SNVs")).toHaveAttribute("data-quiet");
 });
 
 test("FU-P3-88a: a checkpoint rule's panel shows the light mark and says what a checkpoint does", async () => {
   snakemakeRun();
   app(`/runs/${ID}`);
-  const list = await screen.findByRole("list", { name: "Rules" });
+  const list = await screen.findByRole("table", { name: "Rules" });
   await userEvent.click(within(list).getByRole("button", { name: "Show rule segmentation" }));
   const sheet = await screen.findByRole("region", { name: "segmentation, selected rule" });
   const mark = within(sheet).getByText("Checkpoint");
@@ -1000,15 +1002,15 @@ test("a Nextflow process with no task reads 'No task (condition or empty input)'
     },
   );
   app(`/runs/${ID}?tab=summary`);
-  const list = await screen.findByRole("list", { name: "Processes" });
-  const row = within(list).getByRole("button", { name: "Show process NFCORE:RNASEQ:UMITOOLS_DEDUP" }).closest("li")!;
-  expect(within(row).getByText("No task (condition or empty input)")).toBeInTheDocument();
+  const list = await screen.findByRole("table", { name: "Processes" });
+  const row = within(list).getByRole("button", { name: "Show process NFCORE:RNASEQ:UMITOOLS_DEDUP" }).closest("tr")!;
+  expect(within(row).getByRole("button")).toHaveAccessibleDescription("No task (condition or empty input)");
   expect(within(row).queryByText("Not run")).toBeNull();
   // the legend waits behind its button (inbox #161)
   await userEvent.click(screen.getByRole("button", { name: "What the states mean" }));
   expect(screen.getByText(/Processes the script does not call in this run are not listed\./)).toBeInTheDocument();
   await openFacts();
-  expect(within(await runHeader()).getByText("Work directory cleaned after success (cleanup = true)")).toBeInTheDocument();
+  expect(within(factsRegion()).getByText("Work directory cleaned after success (cleanup = true)")).toBeInTheDocument();
 });
 
 // #161 (ui-spec §4.15): runs that target one Nextflow module or one Snakemake rule.
@@ -1030,7 +1032,7 @@ test("#161: a rule target run shows its steps to the target, and the rules it do
   app(`/runs/${ID}`);
   const header = await runHeader();
   expect(within(header).getByRole("group", { name: "Target: rule qc_report" })).toBeInTheDocument();
-  const table = await screen.findByRole("list", { name: "Rules" });
+  const table = await screen.findByRole("table", { name: "Rules" });
   expect(within(table).queryByRole("button", { name: "Show rule merge" })).toBeNull();
   expect(within(table).getByRole("button", { name: "Show rule qc_report" })).toBeInTheDocument();
   expect(screen.getByText("This run targets rule qc_report")).toBeInTheDocument();
@@ -1063,8 +1065,9 @@ test("#161: a module run names its module and version, and says it publishes no 
   expect(within(header).getByRole("group", { name: "Target: module nf-core/fastqc 0.0.0-6d1763b" })).toBeInTheDocument();
   expect(within(header).getByText("checksum: after install")).toBeInTheDocument();
   // a registry module has no directory to copy; the facts name the module
-  expect(within(header).getAllByText("Module")).toHaveLength(2); // the target tag and the facts
-  expect(within(header).queryByText("Pipeline directory")).toBeNull();
+  expect(within(header).getByText("Module")).toBeInTheDocument(); // the target tag
+  expect(within(factsRegion()).getByText("Module")).toBeInTheDocument();
+  expect(within(factsRegion()).queryByText("Pipeline directory")).toBeNull();
   expect(await screen.findByText("This run targets one module")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "Stages" })).toBeNull();
   await userEvent.click(screen.getByRole("tab", { name: "Results" }));
@@ -1080,9 +1083,9 @@ test("#161: a local module run shows its directory as Module directory, with a C
   const header = await runHeader();
   await openFacts();
   expect(within(header).getByRole("group", { name: "Target: module spectio/hello 1.0.0 · local" })).toBeInTheDocument();
-  expect(within(header).getByText("Module directory")).toBeInTheDocument();
-  expect(within(header).queryByText("Pipeline directory")).toBeNull();
-  expect(within(header).getByRole("button", { name: /Copy the module directory/ })).toBeInTheDocument();
+  expect(within(factsRegion()).getByText("Module directory")).toBeInTheDocument();
+  expect(within(factsRegion()).queryByText("Pipeline directory")).toBeNull();
+  expect(within(factsRegion()).getByRole("button", { name: /Copy the module directory/ })).toBeInTheDocument();
 });
 
 test("UX-P3FU115B-04: Delete… on Run detail returns to Runs with what the delete said, focused there", async () => {
@@ -1319,10 +1322,11 @@ test("#385: a task waiting in the scheduler is Queued, in its own chip, filter a
   expect(within(chips).getByText("4 queued")).toBeInTheDocument();
   expect(within(chips).getByText("3 pending")).toBeInTheDocument();
   // the process rows: the count and the bar, the state word; the selected process shows its figures
-  const list = await screen.findByRole("list", { name: "Processes" });
-  const row = within(list).getByText("NFCORE:RNASEQ:ALIGN").closest("li")!;
-  expect(within(row).getByText("Queued")).toBeInTheDocument();
+  const button = await screen.findByRole("button", { name: "Show process NFCORE:RNASEQ:ALIGN" });
+  const row = button.closest("tr")!;
+  expect(button).toHaveAccessibleDescription("Queued");
   expect(within(row).getByText("2 / 9")).toBeInTheDocument();
+  await userEvent.click(button);
   const legend = within(screen.getByRole("region", { name: "ALIGN, selected process" })).getByRole("list", { name: "ALIGN tasks by state" });
   expect(within(legend).getByText("queued", { exact: false })).toHaveTextContent("4 queued");
   // the chip opens the Tasks tab on Queued, which asks for `submitted` only
@@ -1346,7 +1350,7 @@ test("#385: the header says the failed count with the progress, and the table he
   app(`/runs/${ID}`);
   const header = await runHeader();
   expect(within(header).getByText("24 / 32 tasks")).toBeInTheDocument();
-  expect(header.textContent).toContain("24 / 32 tasks · 2 failed");
+  expect(header.textContent).toContain("24 / 32 tasks done2 failed");
   expect(header.textContent).not.toContain("2 tasks failed");
   await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
   const table = await screen.findByRole("table", { name: "Tasks" });
@@ -1375,7 +1379,7 @@ test("#385: a long task name is cut by the CSS and shown whole in a tooltip on f
   }
 });
 
-test("#353 (#385 round 2): a run where no job ran shows no zero failed or retried chip; once a task exists they show even at zero", async () => {
+test("#353 (#385 round 2): a run where no job ran shows no zero failed or retried chip", async () => {
   detail(
     { state: "failed", task_counts: {}, ended_at: "2026-10-31T08:00:00+00:00", failure: { class: "head_lost", message: "" }, summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } },
     { [`${URL_}/processes`]: { items: [] } },
@@ -1386,23 +1390,24 @@ test("#353 (#385 round 2): a run where no job ran shows no zero failed or retrie
   expect(within(header).queryByText("0 retried")).toBeNull();
 });
 
-test("#353 (#385 round 2): with a task in the run, failed and retried show even at zero", async () => {
+test("#353: a count of zero has no chip: failed and retried show only when above zero", async () => {
   detail(
     { task_counts: { running: 1 } },
     { [`${URL_}/processes`]: { items: [{ process: "NFCORE:RNASEQ:ALIGN", stage_id: null, counts: { running: 1 }, retries: 0 }] } },
   );
   app(`/runs/${ID}`);
   const chips = within(await runHeader()).getByRole("list", { name: "Tasks by state" });
-  expect(within(chips).getByText("0 failed")).toBeInTheDocument();
-  expect(within(chips).getByText("0 retried")).toBeInTheDocument();
+  expect(within(chips).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1 running"]);
 });
 
-test("T2: a finished run opens on its Results tab, first; a tab in the URL wins, and Summary stays reachable", async () => {
+test("a finished run opens on its Summary, first; Results is the next tab", async () => {
   detail({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00", results_dir: "/scratch/rnaseq/results" }, { [`${URL_}/results`]: { path: "", exists: true, entries: [], reports: [], truncated: false } });
   const router = app(`/runs/${ID}`);
   const tabs = await screen.findAllByRole("tab");
-  expect(tabs[0]).toHaveAccessibleName("Results");
+  expect(tabs[0]).toHaveAccessibleName("Summary");
   expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+  expect(tabs[1]).toHaveAccessibleName("Results");
+  await userEvent.click(tabs[1]!);
   expect(await screen.findByRole("region", { name: "Results and reports" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("tab", { name: "Summary" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ tab: "summary" }));
@@ -1450,10 +1455,11 @@ test("#282: on the phone a rule target run shows its steps alone, each name open
   );
   app(`/runs/${ID}`);
   const steps = await screen.findByRole("list", { name: "Steps to the target" });
-  expect(screen.queryByRole("list", { name: "Rules" })).toBeNull();
+  expect(screen.queryByRole("table", { name: "Rules" })).toBeNull();
   expect(within(steps).getByText(/2 retried/)).toBeInTheDocument();
   await userEvent.setup().click(within(steps).getByRole("button", { name: "Open rule qc_report" }));
-  expect(await screen.findByRole("button", { name: "All rules" })).toBeInTheDocument();
+  const sheet = await screen.findByRole("dialog");
+  expect(within(sheet).getByRole("region", { name: "qc_report, selected rule" })).toBeInTheDocument();
 });
 
 test("#195: a rule target run whose pipeline has stages shows the chain in its Stages card", async () => {

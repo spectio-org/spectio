@@ -170,14 +170,6 @@ export function stageWord(stage: Stage, ended: boolean): string {
   }
 }
 
-/** "n of m stages done · k running", or null for a run with no stage. */
-export function stagesLine(stages: Stage[]): string | null {
-  if (!stages.length) return null;
-  const done = stages.filter((s) => s.state === "completed").length;
-  const running = stages.filter((s) => s.state === "running").length;
-  return `${done} of ${stages.length} stages done · ${running} running`;
-}
-
 /** The last 6 characters of the ULID (ui-spec §4.4). */
 export const shortId = (id: string): string => id.slice(-6);
 

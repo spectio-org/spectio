@@ -4,7 +4,6 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FakeEventSource, app, fetched, json, run, serve, stubStream, viewport } from "../testing";
-import { ICONS } from "../icons";
 import { ROW_HEIGHT, ROW_HEIGHT_COMPACT } from "./RunsPage";
 
 // The runs page renders AG Grid and these tests type with userEvent: several take 3 to 4.5 s
@@ -40,25 +39,23 @@ test('the empty list reads "No runs yet." with a link to launch', async () => {
   expect(screen.getByRole("heading", { level: 1, name: "Runs" })).toBeInTheDocument();
 });
 
-test("the table shows each run with its state Tag and line, a row label, and a terminal run's Tag and host", async () => {
+test("the table shows each run with its state Tag and line, a row label, and a terminal run's Tag", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed, failed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const header = within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
-  expect(header).toEqual(["", "Pinned", "Run", "State", "Pipeline", "Progress", "Where", "Started", "Duration", "Open or copy", "Cancel or delete"]);
+  expect(header).toEqual(["", "Pinned", "Run", "Pipeline", "State", "Tasks", "Started", "Duration", "Open or copy", "Cancel or delete"]);
   // the API's order, newest first: no header is sorted until one is pressed (FU-P3-115b)
   expect(within(table).getByRole("columnheader", { name: "Run" })).toHaveAttribute("aria-sort", "none");
   const open = within(table).getByRole("link", { name: "Open run rnaseq-a" });
   expect(open).toHaveAttribute("href", "/runs/run_01JBC6Q4ZK7M8N2P3R5S7T9V1W");
   const row = open.closest('[role="row"]') as HTMLElement;
   expect(within(row).getByText("Running")).toBeInTheDocument();
-  expect(row.querySelector(".sp-done")).toHaveTextContent("24 / 32 tasks"); // one format, the unit inline (#385)
+  expect(row.querySelector(".sp-done")).toHaveTextContent("24 / 32 tasks"); // one format, the unit for a screen reader (#385)
   expect(within(row).getByText("7T9V1W")).toBeInTheDocument();
   const hand = within(table).getByRole("link", { name: "Open run pilot-hand" }).closest('[role="row"]') as HTMLElement;
-  // a run from a terminal: its Tag, and in Where its head's host
+  // a run from a terminal has its Tag
   expect(within(hand).getByText("From a terminal")).toHaveClass("sp-tag");
-  expect(within(hand).getByText("login1")).toBeInTheDocument();
-  expect(within(hand).getByText("no environment")).toBeInTheDocument();
   const bad = within(table).getByRole("link", { name: "Open run sarek-c" }).closest('[role="row"]') as HTMLElement;
   expect(within(bad).getByText("Failed")).toBeInTheDocument();
   // one Tag and one short line under it: what failed
@@ -67,24 +64,23 @@ test("the table shows each run with its state Tag and line, a row label, and a t
   expect(state.textContent).toBe("FailedTask failed");
 });
 
-test("#161: the state filter's items are radios with their icon and their count; the search asks the server", async () => {
+test("#161: the state filter's items are radios with their count; the search asks the server", async () => {
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const group = await screen.findByRole("radiogroup", { name: "Show runs" });
-  // each item carries its word, the icon its states' words wear, and its count (the count follows
+  // each item carries its word and its count (the count follows
   // the word inside the name, as the pills' did)
-  const items: [RegExp, keyof typeof ICONS, string][] = [
-    [/^All/, "list", "2"],
-    [/^Active/, "play", "1"],
-    [/^Failed/, "cross", "1"],
-    [/^Succeeded/, "check", "0"],
-    [/^Cancelled/, "slash", "0"],
+  const items: [RegExp, string][] = [
+    [/^All/, "2"],
+    [/^Active/, "1"],
+    [/^Failed/, "1"],
+    [/^Succeeded/, "0"],
+    [/^Cancelled/, "0"],
   ];
-  for (const [name, icon, n] of items) {
+  for (const [name, n] of items) {
     const input = within(group).getByRole("radio", { name });
     // Mantine's item label is the input's sibling, pointing at it with htmlFor
     const item = group.querySelector(`label[for="${input.id}"]`) as HTMLElement;
-    expect(item.querySelector("svg path")).toHaveAttribute("d", ICONS[icon]);
     expect(item.querySelector(".sp-seg-count")?.textContent).toBe(n);
   }
   expect(within(group).getByRole("radio", { name: /^All/ })).toBeChecked();
@@ -198,14 +194,14 @@ test("UX-PAR-01, inbox #91 (b): each row shows its pipeline's mark: nf-core for 
   expect(mark.getAttribute("src")).toMatch(/logo-nf-core/);
   expect(Number(mark.getAttribute("width"))).toBeGreaterThanOrEqual(16);
   expect(Number(mark.getAttribute("width"))).toBeLessThanOrEqual(24);
-  // The version sits on the name's line (UX-PAR-17), Nextflow's running total is "known so far".
-  expect(within(nf).getByText("nf-core/rnaseq").parentElement).toHaveTextContent("3.27.0nf-core/rnaseq");
-  expect(within(nf).getByText("known so far")).toBeInTheDocument();
+  // The pipeline's name, then whose it is and its version; Nextflow's running total is "known so far".
+  expect(within(nf).getByText("rnaseq").parentElement).toHaveTextContent("rnaseqnf-core · 3.27.0");
+  expect(nf.querySelector(".sp-done")).toHaveTextContent(/known so far$/);
   const sm = within(table).getByRole("link", { name: "Open run plate-qc-a" }).closest('[role="row"]') as HTMLElement;
   expect(within(sm).getByRole("img", { name: "Snakemake" }).getAttribute("src")).toMatch(/logo-snakemake/);
   expect(sm.querySelector(".sp-done")).toHaveTextContent(/^\d+ \/ \d+ jobs$/); // UX-PAR-20, the unit inline (#385)
   // a path gives way to the pipeline's name; the state's line says what runs
-  expect(within(sm).getByText("plate-qc")).toHaveClass("sp-place");
+  expect(within(sm).getByText("plate-qc")).toHaveClass("sp-what-name");
   expect(within(sm).getByText("3 jobs running")).toBeInTheDocument();
 });
 
@@ -238,8 +234,8 @@ test("CR-P3PARA-09: the name box follows the URL when a link drops or changes q"
   const router = app("/runs?q=sar");
   const box = await screen.findByRole("searchbox", { name: "Search a run or a pipeline" });
   expect(box).toHaveValue("sar");
-  // The sidebar's Runs link goes to /runs, with no q: the box empties with the list.
-  await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Runs/ }));
+  // A link to /runs with no q (Home's "All runs"): the box empties with the list.
+  act(() => void router.navigate({ to: "/runs" }));
   await waitFor(() => expect(box).toHaveValue(""));
   act(() => void router.navigate({ to: "/runs", search: { q: "rna" } }));
   await waitFor(() => expect(box).toHaveValue("rna"));
@@ -257,54 +253,71 @@ test("UX-PAR-18: the footer says which runs are shown, of how many", async () =>
   expect(screen.getByRole("searchbox", { name: "Search a run or a pipeline" })).toBeInTheDocument();
 });
 
-test("every Progress cell is the same count, its bar, then the succeeded and failed tasks; a dash when no task is known", async () => {
-  const empty = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6A", name: "just-queued", state: "queued", task_counts: {}, summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } });
-  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), { ...failed, task_counts: { succeeded: 76, failed: 4 } }, empty], next: null } });
+test("a Tasks cell is the count, the succeeded and failed tasks, then the bar; words when no task is known", async () => {
+  const none = { task_counts: {}, summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" as const } };
+  const empty = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6A", name: "just-queued", state: "queued", ...none });
+  const early = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6B", name: "never-began", state: "failed", ...none });
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), { ...failed, task_counts: { succeeded: 76, failed: 4 } }, empty, early], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const cells = [...table.querySelectorAll(".sp-prog-cell")];
-  expect(cells).toHaveLength(3);
+  expect(cells).toHaveLength(2);
   for (const cell of cells) expect(cell.children[1]).toHaveClass("sp-prog-bar");
   expect(cells[1].querySelector(".sp-tallies")).toHaveTextContent("76 succeeded 4 failed");
   // the bar says each state's count and share
   await userEvent.hover(cells[1].querySelector(".sp-prog-bar")!);
   expect(await screen.findByRole("tooltip")).toHaveTextContent(/Tasks of sarek-c.*76 succeeded 95 %.*4 failed 5 %/);
-  expect(cells[2]).toHaveTextContent("—");
-  expect(cells[2]).toHaveAttribute("data-empty");
+  expect([...table.querySelectorAll(".sp-prog-none")].map((c) => c.textContent)).toEqual(["—", "No task started"]);
   // the column head follows the cell: left, not right-aligned
-  expect(within(table).getByRole("columnheader", { name: "Progress" })).not.toHaveClass("ag-right-aligned-header");
+  expect(within(table).getByRole("columnheader", { name: "Tasks" })).not.toHaveClass("ag-right-aligned-header");
 });
 
-test("the filters are on the page at once, ask the server, live in the URL and are cleared together", async () => {
-  const groups = (...keys: string[]) => ({ groups: keys.map((key, i) => ({ key, count: i + 1 })) });
+/** `GET /runs:summary` by what it groups, whatever the filters; the states otherwise. */
+const facets = (by: Record<string, string[]>) => (url: URL) => {
+  const keys = by[url.searchParams.get("group_by") ?? ""];
+  return json(200, keys ? { groups: keys.map((key, n) => ({ key, count: n + 1 })) } : SUMMARY);
+};
+const openFilters = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: /^Filter/ }));
+  return screen.findByRole("dialog", { name: /^Filter/ }); // named by its button
+};
+
+test("one Filter button holds every filter; each asks the server, lives in the URL and shows as a chip", async () => {
   const mock = serve({
-    "/api/v1/runs:summary": SUMMARY,
-    "/api/v1/runs:summary?group_by=engine": groups("nextflow", "snakemake"),
-    "/api/v1/runs:summary?group_by=source": groups("git", "nf-core"),
-    "/api/v1/runs:summary?group_by=workflow": groups("nf-core/rnaseq", "nf-core/sarek"),
-    "/api/v1/runs:summary?group_by=failure": groups("tool_error"),
+    "/api/v1/runs:summary": facets({
+      engine: ["nextflow", "snakemake"],
+      source: ["git", "nf-core"],
+      workflow: ["nf-core/rnaseq", "nf-core/sarek"],
+      failure: ["tool_error"],
+      target: ["none"],
+    }),
     "/api/v1/runs": { items: [run(), failed], next: null },
   });
-  const router = app("/runs?page=3");
-  const filters = await screen.findByRole("group", { name: "Run filters" });
-  await userEvent.selectOptions(await within(filters).findByRole("combobox", { name: "Engine" }), "Snakemake (2)");
-  await waitFor(() => expect(router.state.location.search).toEqual({ engine: "snakemake" }));
-  await userEvent.selectOptions(within(filters).getByRole("combobox", { name: "Catalog" }), "nf-core (2)");
-  await userEvent.selectOptions(within(filters).getByRole("combobox", { name: "Failure" }), "tool_error");
-  await userEvent.click(within(filters).getByLabelText("Pipeline", { selector: "input" }));
-  await userEvent.click(await screen.findByRole("option", { name: "nf-core/sarek (2)" }));
+  const router = app("/runs?page=3&state=failed");
+  const sheet = await openFilters();
+  await userEvent.click(await within(sheet).findByRole("radio", { name: "Snakemake 2" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ state: "failed", engine: "snakemake" }));
+  await userEvent.click(within(sheet).getByRole("radio", { name: "nf-core 2" }));
+  await userEvent.click(within(sheet).getByRole("radio", { name: "Tool error 1" }));
+  await userEvent.click(within(sheet).getByRole("radio", { name: /^sarek nf-core/ }));
   const asked = "engine=snakemake&source=nf-core&workflow=nf-core/sarek&failure=tool_error";
-  await waitFor(() => expect(fetched(mock)).toContain(`/api/v1/runs?${asked}&limit=50`));
-  // the state buttons count under the same filters
+  await waitFor(() => expect(fetched(mock)).toContain(`/api/v1/runs?state=failed&${asked}&limit=50`));
+  // the state buttons count under the filters, and a filter's choices under the state and the other filters
   expect(fetched(mock)).toContain(`/api/v1/runs:summary?group_by=state&${asked}`);
-  await userEvent.click(within(filters).getByRole("button", { name: "Clear filters" }));
-  await waitFor(() => expect(router.state.location.search).toEqual({}));
+  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs:summary?group_by=engine&state=failed&source=nf-core&workflow=nf-core/sarek&failure=tool_error"));
+  await userEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+  const chips = await screen.findByRole("group", { name: "Filters set" });
+  expect(screen.getByRole("button", { name: "Filter, 4 set" })).toBeInTheDocument();
+  await userEvent.click(within(chips).getByRole("button", { name: "Remove Engine: Snakemake" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ state: "failed", source: "nf-core", workflow: "nf-core/sarek", failure: "tool_error" }));
+  await userEvent.click(within(chips).getByRole("button", { name: "Clear all" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ state: "failed" }));
+  expect(screen.queryByRole("group", { name: "Filters set" })).toBeNull();
   // a day, as Home's Activity links to it
   act(() => void router.navigate({ to: "/runs", search: { started: "2026-10-31" } }));
   await waitFor(() => expect(fetched(mock).some((u) => /runs\?since=2026-10-3[01]T.*&until=2026-1[01]-\d\dT.*&limit=50/.test(u))).toBe(true));
-  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-  await userEvent.selectOptions(within(filters).getByRole("combobox", { name: "Created" }), "Any time");
-  await waitFor(() => expect(screen.queryByRole("group", { name: "Run filters" })).toBeNull());
+  await userEvent.click(await screen.findByRole("button", { name: /^Remove Created: Sat/ }));
+  await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
 
 test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
@@ -314,7 +327,7 @@ test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
   const table = await screen.findByRole("grid", { name: "Runs" });
   // the media query is read in an effect: the grid first renders wide, then drops Started
   await waitFor(() =>
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Pinned", "Run", "State", "Pipeline", "Progress", "Where", "Duration", "Open or copy", "Cancel or delete"]),
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim())).toEqual(["", "Pinned", "Run", "Pipeline", "State", "Tasks", "Duration", "Open or copy", "Cancel or delete"]),
   );
 });
 
@@ -377,38 +390,41 @@ test("#161: a module or rule run carries its Tag, and the Scope filter is kept i
     name: "fastqc-two",
     target: { ...MODULE_TARGET, checksum_changed: true },
   });
-  const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [moduleRun, ruleRun, changed, run()], next: null } });
+  const mock = serve({ "/api/v1/runs:summary": facets({ target: ["module", "none", "rule"] }), "/api/v1/runs": { items: [moduleRun, ruleRun, changed, run()], next: null } });
   const router = app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const rowOf = (name: string) => within(table).getByRole("link", { name: `Open run ${name}` }).closest("[role=row]") as HTMLElement;
-  expect(within(rowOf("fastqc-one")).getByText("nf-core/").parentElement).toHaveTextContent("Module · nf-core/fastqc");
+  // a module run is its module: its name, whose it is, and the Tag
+  expect(within(rowOf("fastqc-one")).getByText("fastqc")).toHaveClass("sp-what-name");
+  expect(within(rowOf("fastqc-one")).getByText("Module")).toHaveClass("sp-tag");
   expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveTextContent("Rule · qc_report");
   expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveAttribute("data-tone", "sky");
   expect(within(rowOf("fastqc-two")).getByText("checksum changed")).toBeInTheDocument();
-  const scope = screen.getByRole("combobox", { name: "Scope" });
-  expect(within(scope).getAllByRole("option").map((o) => o.textContent)).toEqual(["Any scope", "Whole pipelines", "Single steps", "Modules", "Rules"]);
-  await userEvent.selectOptions(scope, "Single steps");
+  const sheet = await openFilters();
+  const scope = await within(sheet).findByRole("radiogroup", { name: "Scope" });
+  expect(within(scope).getAllByRole("radio").map((o) => (o as HTMLInputElement).value)).toEqual(["module", "none", "rule", "any"]);
+  await userEvent.click(within(scope).getByRole("radio", { name: "Single steps 4" }));
   await waitFor(() => expect(router.state.location.search).toEqual({ target: "any" }));
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?target=any&limit=50"));
-  await userEvent.selectOptions(scope, "Any scope");
+  await userEvent.click(within(sheet).getByRole("button", { name: "Clear Scope" }));
   await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
 
-test("#161: with the flag off and no target run, there is no Scope filter", async () => {
-  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs:summary?group_by=target": { groups: [{ key: "none", count: 2 }] }, "/api/v1/runs": { items: [run()], next: null } });
+test("#161: with no run of one step, there is no Scope filter", async () => {
+  serve({ "/api/v1/runs:summary": facets({ target: ["none"] }), "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   expect(table).toBeInTheDocument();
-  expect(screen.getByRole("combobox", { name: "Created" })).toBeInTheDocument();
-  expect(screen.queryByRole("combobox", { name: "Scope" })).toBeNull();
+  const sheet = await openFilters();
+  expect(within(sheet).getByRole("radiogroup", { name: "Created" })).toBeInTheDocument();
+  expect(within(sheet).queryByRole("radiogroup", { name: "Scope" })).toBeNull();
 });
 
 test("#161: an unknown ?target= is dropped", async () => {
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [moduleRun], next: null } });
   app("/runs?target=bogus&state=failed");
-  const scope = await screen.findByRole("combobox", { name: "Scope" });
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?state=failed&limit=50"));
-  expect(scope).toHaveDisplayValue("Any scope");
+  expect(screen.queryByRole("group", { name: "Filters set" })).toBeNull();
 });
 
 // FU-P3-115b: selection, the bulk bar and its Delete sheet, the pin button, sortable headers.
@@ -761,15 +777,18 @@ test("UX-P3FU115B-11: what a delete said goes once the list is filtered or a run
   expect(screen.queryByText("1 run deleted")).toBeNull();
 });
 
-test("UI-08: the search and its tray share the toolbar row; the state filter heads the panel", async () => {
+test("one line of controls: the search, the states, Filter, the table's display and the link", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const bar = await screen.findByRole("group", { name: "Filter runs" });
   expect(within(bar).getByRole("searchbox", { name: "Search a run or a pipeline" })).toBeInTheDocument();
-  expect(within(bar).getByRole("button", { name: "Filters" })).toBeInTheDocument();
-  expect(within(bar).getByRole("button", { name: "Copy link to this list" })).toBeInTheDocument();
-  const panel = (await screen.findByRole("radiogroup", { name: "Show runs" })).closest(".sp-runs-panel") as HTMLElement;
-  expect(within(panel).getByRole("button", { name: "Table display" })).toBeInTheDocument();
+  expect(within(bar).getByRole("radiogroup", { name: "Show runs" })).toBeInTheDocument();
+  for (const name of ["Filter", "Table display", "Copy link to this list"]) expect(within(bar).getByRole("button", { name })).toBeInTheDocument();
+  // the selection's bar takes its place
+  await userEvent.click(await screen.findByRole("checkbox", { name: "Select run rnaseq-a" }));
+  expect(screen.queryByRole("group", { name: "Filter runs" })).toBeNull();
+  await userEvent.click(within(screen.getByRole("group", { name: "Selected runs" })).getByRole("button", { name: "Clear selection" }));
+  expect(screen.getByRole("group", { name: "Filter runs" })).toBeInTheDocument();
 });
 
 test("a live row opens its logs and cancels after asking; an ended one is copied or deleted", async () => {
@@ -795,20 +814,22 @@ test("a live row opens its logs and cancels after asking; an ended one is copied
   expect(await screen.findByRole("dialog", { name: "Delete 1 run?" })).toBeInTheDocument();
 });
 
-test("Where is the environment's label over its partition", async () => {
+test("Where, once shown, is the environment's label over its partition", async () => {
+  window.localStorage.setItem("spectio.runs.columns.v2", JSON.stringify(["name", "where"]));
   const on = run({ environment: { name: "slurm", label: "HPC SLURM", executor: "slurm", slurm: { partition: "htc", account: null, time_min: null, mem_mib: null }, local: null, software: null, apptainer_args: null, compute: null, execution_profile: null, state: "recorded" } });
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [on], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   expect(within(table).getByText("HPC SLURM")).toBeInTheDocument();
   expect(within(table).getByText("htc")).toBeInTheDocument();
+  window.localStorage.removeItem("spectio.runs.columns.v2");
 });
 
 test("on a phone, Filters opens a bottom sheet with the sort, kept in the URL", async () => {
   viewport(360);
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   const router = app("/runs");
-  await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Filter" }));
   const sheet = await screen.findByRole("dialog", { name: "Filters" });
   await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Sort" }), "name");
   await waitFor(() => expect(router.state.location.search).toEqual({ sort: "name" }));
@@ -900,22 +921,22 @@ test("#353: the arrow keys to a Workflow or a Run cell open its tooltip; the cel
   const text = "nf-core/rnaseq 3.27.0 · rule qc_report · checksum changed";
   const cell = (col: string) => table.querySelector(`.ag-row [col-id="${col}"]`) as HTMLElement;
   // the clamp is CSS only: the cell's text holds all of it, and the warning stays visible in the cell
-  for (const part of ["nf-core/rnaseq", "3.27.0", "qc_report", "checksum changed"]) expect(cell("workflow")).toHaveTextContent(part);
+  for (const part of ["rnaseq", "nf-core", "3.27.0", "qc_report", "checksum changed"]) expect(cell("workflow")).toHaveTextContent(part);
   expect(within(cell("workflow")).getByText("checksum changed").closest(".sp-tag")).not.toBeNull();
   // from the State cell, as a user: the arrow keys (AG Grid never focuses a cell's own link or text)
   await userEvent.click(cell("state"));
-  await userEvent.keyboard("{ArrowRight}");
+  await userEvent.keyboard("{ArrowLeft}");
   expect(document.activeElement).toBe(cell("workflow"));
   expect(await screen.findByRole("tooltip")).toHaveTextContent(text);
   await userEvent.keyboard("{Escape}"); // dismissable (WCAG 1.4.13), the cell keeps its focus
   await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
   expect(document.activeElement).toBe(cell("workflow"));
-  await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+  await userEvent.keyboard("{ArrowLeft}");
   expect(document.activeElement).toBe(cell("name"));
   await waitFor(() => expect(screen.getByRole("tooltip")).toHaveTextContent("fastqc-two"));
 });
 
-test("#353: every row has the one height, sized for the worst cell as runs.css lays it out (two lines of Tags, 63 px)", async () => {
+test("#353: every row has the one height, and the tallest cell fits it", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
@@ -928,15 +949,12 @@ test("#353: every row has the one height, sized for the worst cell as runs.css l
     expect(at, `${selector} in ${file}`).toBeGreaterThanOrEqual(0);
     return css.slice(at, css.indexOf("}", at));
   };
-  // one clamped line each, the Run link's and the pipeline's, at the cell's 1.45 line height
-  expect(rule("./runs.css", ".sp-run-name .sp-run-link")).toContain("-webkit-line-clamp: 1;");
-  expect(rule("./runs.css", ".sp-grid-runs .sp-pipeline > span:last-child")).toContain("-webkit-line-clamp: 1;");
+  // the tallest cell is State: a 24 px Tag, 2 px, one line of text at 1.45; then the cell's padding
+  // (4 px twice) and 3 px of borders
   expect(rule("../app.css", ".sp-grid-runs .ag-cell")).toContain("line-height: 1.45;");
-  // the Pipeline cell of a run with a target: two lines of 24 px Tags, 4 px between, the cell's
-  // padding (xs = 4 px twice) and 3 px of borders
   expect(rule("../shell/ui/ui.css", ".sp-tag")).toContain("height: 24px;");
-  expect(rule("./runs.css", ".sp-grid-runs .sp-what-ran")).toContain("gap: var(--mantine-spacing-xs);");
-  expect(ROW_HEIGHT).toBe(24 + 4 + 24 + 2 * 4 + 3);
+  expect(rule("./runs-table.css", ".sp-two")).toContain("gap: 2px;");
+  expect(ROW_HEIGHT).toBeGreaterThanOrEqual(24 + 2 + Math.ceil(13 * 1.45) + 2 * 4 + 3);
 });
 
 test("CR-07 (#385): a run card has no empty context line when its state has no context", async () => {
@@ -952,40 +970,39 @@ test("CR-07 (#385): a run card has no empty context line when its state has no c
 const headers = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
 
 test("the column picker hides and shows columns of the list, and the choice is remembered in this browser", async () => {
-  window.localStorage.removeItem("spectio.runs.columns.v1");
+  window.localStorage.removeItem("spectio.runs.columns.v2");
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(headers(table)).toContain("Where");
+  expect(headers(table)).not.toContain("Where"); // one value for most rows: a click away
   await userEvent.click(screen.getByRole("button", { name: "Table display" }));
   // the Run column cannot be hidden
   expect(await screen.findByRole("menuitem", { name: /^Run, always shown/ })).toHaveAttribute("disabled");
-  await userEvent.click(screen.getByRole("menuitem", { name: /^Where, shown/ }));
-  await waitFor(() => expect(headers(table)).not.toContain("Where"));
-  expect(JSON.parse(window.localStorage.getItem("spectio.runs.columns.v1")!)).not.toContain("where");
   await userEvent.click(screen.getByRole("menuitem", { name: /^Where, hidden/ }));
   await waitFor(() => expect(headers(table)).toContain("Where"));
-  window.localStorage.removeItem("spectio.runs.columns.v1");
+  expect(JSON.parse(window.localStorage.getItem("spectio.runs.columns.v2")!)).toContain("where");
+  await userEvent.click(screen.getByRole("menuitem", { name: /^Where, shown/ }));
+  await waitFor(() => expect(headers(table)).not.toContain("Where"));
+  window.localStorage.removeItem("spectio.runs.columns.v2");
 });
 
 test("a column hidden in an earlier visit stays hidden", async () => {
-  window.localStorage.setItem("spectio.runs.columns.v1", JSON.stringify(["name", "state", "workflow", "progress", "started_at", "duration"]));
-  window.localStorage.setItem("spectio.runs.columns.where.v1", "1"); // offered already
+  window.localStorage.setItem("spectio.runs.columns.v2", JSON.stringify(["name", "workflow", "progress", "started_at"]));
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
-  expect(headers(table)).toEqual(["", "Pinned", "Run", "State", "Pipeline", "Progress", "Started", "Duration", "Open or copy", "Cancel or delete"]);
-  window.localStorage.removeItem("spectio.runs.columns.v1");
+  expect(headers(table)).toEqual(["", "Pinned", "Run", "Pipeline", "Tasks", "Started", "Open or copy", "Cancel or delete"]);
+  window.localStorage.removeItem("spectio.runs.columns.v2");
 });
 
 test("the columns follow the order saved for this browser", async () => {
-  window.localStorage.setItem("spectio.runs.columnOrder.v1", JSON.stringify(["state", "name", "where"]));
+  window.localStorage.setItem("spectio.runs.columnOrder.v2", JSON.stringify(["state", "name", "duration"]));
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   // the Select box and the pin stay first; the saved ones follow in their order, the rest after them
-  expect(headers(table).slice(0, 5)).toEqual(["", "Pinned", "State", "Run", "Where"]);
-  window.localStorage.removeItem("spectio.runs.columnOrder.v1");
+  expect(headers(table).slice(0, 5)).toEqual(["", "Pinned", "State", "Run", "Duration"]);
+  window.localStorage.removeItem("spectio.runs.columnOrder.v2");
 });
 
 test("the compact density gives the rows a shorter height, remembered too", async () => {
@@ -1009,4 +1026,16 @@ test("#161: the Single steps scope with no such run says so, and Any scope leads
   expect(screen.queryByText("No run matches these filters.")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Any scope" }));
   await waitFor(() => expect(router.state.location.search).toEqual({}));
+});
+
+test("the links back to the list open it as it was left, with its selection", async () => {
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run({ name: "sarek-germline", state: "failed" })], total: 1 } });
+  const router = app("/runs?state=failed&engine=nextflow");
+  const pick = await screen.findByRole("checkbox", { name: /sarek-germline/ });
+  await userEvent.click(pick);
+  act(() => void router.navigate({ to: "/about" }));
+  await waitFor(() => expect(screen.queryByRole("checkbox", { name: /sarek-germline/ })).toBeNull());
+  await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Runs/ }));
+  await waitFor(() => expect(router.state.location.search).toMatchObject({ state: "failed", engine: "nextflow" }));
+  expect(await screen.findByRole("checkbox", { name: /sarek-germline/ })).toBeChecked();
 });

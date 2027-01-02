@@ -1,65 +1,186 @@
-/* The runs list (ui-spec §4.3; board Proposal-Runs-A), cut like depictio's Projects: a pill search
+/* The runs list (ui-spec §4.3; boards Proposal-Runs-A and Proposal-RunsList-A), cut like depictio's Projects: a pill search
    with an icon tray, then one panel that holds the state filter, the column and density menu, the
    grid with its header row as one soft grey pill, and the footer. */
-.sp-runs-list > .sp-toolbar {
-  flex-wrap: nowrap;
-}
-.sp-runs-list > .sp-toolbar .sp-toolbar-search {
-  flex: 1 1 0;
-  --input-radius: var(--mantine-radius-xl);
-}
-.sp-runs-list > .sp-toolbar .sp-toolbar-search input {
-  height: 46px;
-  border-radius: var(--mantine-radius-xl);
-}
-.sp-tray {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: var(--mantine-radius-lg);
-  background: var(--sp-surface-raised);
-  box-shadow: var(--sp-shadow), 0 0 0 1px var(--sp-line-hairline);
-}
-.sp-tray .mantine-ActionIcon-root[data-variant="default"] {
-  border-color: transparent;
-}
 .sp-runs-panel {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-sm);
   min-width: 0;
 }
-.sp-runs-ptop {
+/* One line of controls (board Proposal-RunsList-A, option A): search, state, Filter, then how the
+   table shows. The selection's bar takes its place at the same height. */
+.sp-runs-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--mantine-spacing-sm);
+  min-height: 40px;
 }
-.sp-runs-ptop .sp-seg {
+.sp-runs-bar > .mantine-TextInput-root {
+  flex: 0 1 280px;
+  min-width: 180px;
+  --input-radius: var(--mantine-radius-xl);
+}
+.sp-runs-bar .mantine-TextInput-input {
+  height: 40px;
+}
+.sp-runs-bar .sp-seg {
+  flex: none;
   border-radius: var(--mantine-radius-xl);
   --sc-radius: var(--mantine-radius-xl);
 }
-/* the column and density menu ends the first line; the filters, when shown, take the next */
-.sp-runs-ptop > .mantine-ActionIcon-root {
+.sp-runs-bar .sp-filter-button {
+  flex: none;
+  height: 40px;
+  border-radius: var(--mantine-radius-xl);
+}
+.sp-filter-set {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--mantine-radius-xl);
+  background: var(--sp-section-runs);
+  color: var(--sp-surface-raised);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+}
+.sp-runs-view {
+  display: flex;
+  flex: none;
   margin-left: auto;
 }
-.sp-runs-ptop > .sp-runs-filters {
-  flex: 1 0 100%;
+.sp-runs-view .mantine-ActionIcon-root[data-variant="default"] {
+  border-color: transparent;
+  background: none;
 }
-.sp-runs-filters {
+.sp-runs-picked {
+  padding-inline: var(--mantine-spacing-lg) var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xl);
+  background: color-mix(in srgb, var(--sp-section-runs) 8%, var(--sp-surface-raised));
+}
+/* the filters that are set */
+.sp-filter-chips {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+.sp-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  max-width: 100%;
+  height: 32px;
+  padding-inline: var(--mantine-spacing-sm) var(--mantine-spacing-xs);
+  border-radius: var(--mantine-radius-xl);
+  background: color-mix(in srgb, var(--sp-section-runs) 8%, var(--sp-surface-raised));
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-filter-chip > b {
+  overflow: hidden;
+  max-width: 20rem;
+  color: var(--sp-text-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* the sheet: a column per group of filters, a radio and its count a line */
+.sp-filter-sheet {
+  max-width: calc(100vw - 2 * var(--mantine-spacing-xl));
+  padding: var(--mantine-spacing-lg);
+  border-radius: var(--mantine-radius-lg);
+}
+.sp-facets {
+  display: flex;
+  gap: var(--mantine-spacing-xl);
+}
+.sp-facet-col {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--mantine-spacing-lg);
+  min-width: 10rem;
+}
+.sp-facet-wide {
+  width: 17rem;
+}
+.sp-facet {
+  position: relative;
+}
+.sp-facet-title {
+  display: block;
+  margin-bottom: var(--mantine-spacing-xs);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+.sp-facet-clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 var(--mantine-spacing-xs);
+  border: 0;
+  background: none;
+  color: var(--sp-section-runs);
+  font: inherit;
+  cursor: pointer;
+}
+.sp-facet-values {
+  margin-top: var(--mantine-spacing-xs);
+}
+.sp-facet-value {
+  padding-block: calc(var(--mantine-spacing-xs) / 2);
+}
+.sp-facet-value .mantine-Radio-body {
+  align-items: center;
+}
+.sp-facet-value .mantine-Radio-labelWrapper {
+  flex: 1;
+  min-width: 0;
+}
+.sp-facet-value .mantine-Radio-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  font-size: var(--mantine-font-size-sm);
+  cursor: pointer;
+}
+.sp-facet-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-facet-owner {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-facet-count {
+  color: var(--sp-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sp-facet-value[data-none] {
+  opacity: 0.55;
+}
+.sp-facet-wide .sp-facet-values {
+  overflow-y: auto;
+  max-height: 20rem;
+}
+.sp-facet-none {
+  margin: 0;
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-filter-foot {
+  display: flex;
+  align-items: center;
   gap: var(--mantine-spacing-sm);
+  margin-top: var(--mantine-spacing-lg);
+  padding-top: var(--mantine-spacing-md);
+  border-top: 1px solid var(--sp-line-divider);
 }
-.sp-runs-filters > * {
-  flex: 0 1 10rem;
-}
-.sp-runs-filters > .sp-runs-filter-wide {
-  flex-basis: 14rem;
-}
-.sp-runs-filters > .mantine-Button-root {
-  flex: none;
+.sp-filter-foot > strong {
+  margin-right: auto;
+  font-size: var(--mantine-font-size-sm);
 }
 .sp-runs-pager,
 .sp-runs-size {
@@ -181,9 +302,6 @@
   font-size: var(--mantine-font-size-xs);
   color: var(--sp-text-muted);
 }
-.sp-state-line.sp-bad-inline {
-  color: var(--sp-state-failed-fg);
-}
 .sp-run-sub {
   display: flex;
   align-items: center;
@@ -197,20 +315,74 @@
   font-size: calc(var(--mantine-font-size-xs) * 0.92);
 }
 
-/* The column filters: a row of small fields under the header pill (AdminTable's filter row) */
-.sp-runs-panel .sp-grid-runs .ag-header {
-  border-radius: var(--mantine-radius-lg);
+/* Calm rows: the name and the pipeline are what one reads; the rest is muted, and red is left to the
+   Failed tag and to the failed tasks. */
+.sp-runs-panel .sp-grid-runs .sp-run-link {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sp-text-primary);
+  font-weight: 600;
+  text-decoration: none;
 }
-.sp-runs-panel .sp-grid-runs .ag-header-row-floating-filter {
-  background: var(--sp-surface-raised);
+.sp-runs-panel .sp-grid-runs .sp-run-link:hover {
+  text-decoration: underline;
+}
+.sp-runs-panel .sp-grid-runs .sp-run-sub,
+.sp-what-sub,
+.sp-prog-none {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+}
+.sp-runs-panel .sp-grid-runs .sp-what-ran {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  width: 100%;
+}
+.sp-what-ran > img {
+  flex: none;
+}
+.sp-what-name {
+  color: var(--sp-text-primary);
+}
+.sp-what-sub {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  max-width: 100%;
+  overflow: hidden;
+}
+.sp-what-sub > .sp-tag {
+  flex: none;
+  height: 20px;
+  padding-inline: var(--mantine-spacing-xs);
+  font-size: calc(var(--mantine-font-size-xs) * 0.92);
+}
+.sp-runs-panel .sp-grid-runs .sp-prog-text {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.sp-runs-panel .sp-grid-runs .sp-tallies {
+  gap: var(--mantine-spacing-xs);
+}
+.sp-runs-panel .sp-grid-runs .sp-rowaction {
+  border-color: transparent;
+  background: none;
+  color: var(--sp-text-muted);
+}
+.sp-runs-panel .sp-grid-runs .sp-rowaction:is(:hover, :focus-visible) {
+  background: var(--sp-well);
+  color: var(--sp-text-primary);
 }
 /* Compact rows: one line a cell; the state's line and the ID are left to the roomier density */
-.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-two, .sp-what-ran) {
+.sp-runs-list[data-density="compact"] .sp-grid-runs .sp-two {
   flex-direction: row;
   align-items: center;
   gap: var(--mantine-spacing-sm);
 }
-.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-state-line, .sp-id, .sp-prog-note, .sp-done + .sp-tallies) {
+.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-state-line, .sp-run-sub, .sp-what-sub, .sp-done + .sp-tallies) {
   display: none;
 }
 .sp-runs-list[data-density="compact"] .sp-grid-runs .sp-prog-cell {
@@ -233,17 +405,36 @@
 
 /* The phone: 44 px targets, the panel is the page, the other filters in a bottom sheet */
 @media (max-width: 767.98px) {
-  .sp-runs-list > .sp-toolbar .sp-toolbar-search input {
-    height: 46px;
+  .sp-runs-bar {
+    flex-wrap: wrap;
   }
-  .sp-runs-list .sp-tray {
-    padding: 1px;
+  .sp-runs-bar > .mantine-TextInput-root {
+    flex: 1 1 0;
   }
-  .sp-runs-list .sp-tray .mantine-ActionIcon-root {
+  .sp-runs-bar :is(.mantine-TextInput-input, .sp-filter-button) {
+    height: 44px;
+  }
+  /* the five states fit: the count over its word */
+  .sp-runs-bar .sp-seg {
+    order: 1;
+    flex: 1 0 100%;
+    border-radius: var(--mantine-radius-lg);
+    --sc-radius: var(--mantine-radius-lg);
+  }
+  .sp-runs-bar .sp-seg .mantine-SegmentedControl-label {
+    padding: var(--mantine-spacing-xs) 0;
+  }
+  .sp-runs-bar .sp-segment {
+    flex-direction: column-reverse;
+    gap: 0;
+    font-size: var(--mantine-font-size-xs);
+  }
+  .sp-filter-chip {
+    height: 44px;
+  }
+  .sp-filter-chip .mantine-CloseButton-root {
     width: 44px;
     height: 44px;
-    min-width: 44px;
-    min-height: 44px;
   }
   .sp-runs-list :is(.sp-runs-foot, .sp-runs-empty, .sp-errorpanel) .mantine-Button-root,
   .sp-runs-sheet .mantine-Button-root {
@@ -254,15 +445,37 @@
     flex-direction: column;
     gap: var(--mantine-spacing-lg);
   }
-  .sp-runs-sheet .sp-runs-filters > * {
-    flex: 1 0 100%;
+  .sp-facets {
+    flex-direction: column;
   }
-  .sp-runs-sheet :is(select, input),
+  .sp-facet-wide {
+    width: auto;
+  }
+  .sp-facet-value .mantine-Radio-label {
+    align-items: center;
+    min-height: 44px;
+  }
+  .sp-facet-clear {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .sp-facet-title {
+    line-height: 44px;
+  }
+  .sp-runs-sheet select,
+  .sp-runs-sheet input[type="search"],
   .sp-runs-foot select {
     height: 44px;
   }
   .sp-runs-sheet .mantine-Drawer-close {
     width: 44px;
     height: 44px;
+  }
+}
+
+/* A narrow page: the states keep their words and lose their counts (each name still has it) */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .sp-runs-bar .sp-seg-count {
+    display: none;
   }
 }

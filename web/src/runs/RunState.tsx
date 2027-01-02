@@ -90,7 +90,7 @@ const ERROR_LINE = /^(ERROR\b|Error\b|\[?(\w+\.)*\w*(Error|Exception)\b)/;
 
 /** The part of a message that says why: no colour code; nothing for a sentence that only says a job
  * failed; of an engine's last lines, its error, never its banner or a warning. */
-function cause(message: string): string {
+export function cause(message: string): string {
   // eslint-disable-next-line no-control-regex
   const text = message.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim();
   if (NO_CAUSE.test(text)) return "";

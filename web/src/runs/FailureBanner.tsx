@@ -9,7 +9,8 @@ import type { Detail } from "./JobPanel";
 import { LogLines } from "./LogViewer";
 import { bytes, nearLimit } from "./resources";
 import { runDirectory } from "./RunHeader";
-import { NearLimit, shortFailure } from "./RunState";
+import { NearLimit, cause, shortFailure } from "./RunState";
+import { Meter } from "./RunVisuals";
 import { classWord, engineName, formatDuration, lastSegment, plural, words } from "./stateWord";
 
 // The failed run's one failure banner, on the Summary above the same master-detail a running run has
@@ -74,61 +75,69 @@ export function failureCulprit(run: RunDetail): Failure | null {
   return run.failures.find((f) => f.task_id === culprit) ?? run.failures[0] ?? null;
 }
 
-function JobFailure({ run, failure, processes, slurm, onOpen }: { run: RunDetail; failure: Failure; processes: Process[]; slurm: boolean; onOpen: (d: Detail) => void }) {
+/** Used of asked, with a bar against the limit; the limit alone when the use was not measured. */
+function Asked({ used, asked, format, near }: { used: number | null; asked: number | null; format: (n: number | null) => string; near: boolean }) {
+  if (used === null) return <>{format(asked)} asked</>;
+  return (
+    <>
+      {format(used)} of {format(asked)}
+      <NearLimit on={near} />
+      <Meter used={used} asked={asked} />
+    </>
+  );
+}
+
+function JobFailure({ run, failure, processes, slurm, onOpen, children }: { run: RunDetail; failure: Failure; processes: Process[]; slurm: boolean; onOpen: (d: Detail) => void; /** The run's other actions, after the job's own. */ children: ReactNode }) {
   const s = failure.scheduler;
   const name = label(failure);
   const snakemake = run.workflow.engine === "snakemake";
   const task = asTask(failure, processes);
   const near = nearLimit(task.resources);
-  const facts: [string, ReactNode][] = [
-    ["Attempt", failure.attempt_n],
-    [slurm ? "SLURM job" : "Job ID", <span className="sp-mono">{failure.native_id ?? "—"}</span>],
-    ["Exit code", <span className="sp-mono">{failure.exit_code ?? "—"}</span>],
+  // what was not recorded is left out, not shown as a dash
+  const facts = ([
+    [snakemake ? "Job" : "Task", <span className="sp-mono">{failure.tag ?? lastSegment(failure.process)}</span>],
+    [slurm ? "SLURM job" : "Job ID", failure.native_id && <span className="sp-mono">{failure.native_id}</span>],
+    ["Memory", (s.max_rss_bytes !== null || s.req_mem_bytes !== null) && <Asked used={s.max_rss_bytes} asked={s.req_mem_bytes} format={bytes} near={near.memory} />],
+    ["Time", (s.elapsed_s !== null || s.time_limit_s !== null) && <Asked used={s.elapsed_s} asked={s.time_limit_s} format={formatDuration} near={near.time} />],
     [
-      "Memory, asked · used",
-      <>
-        {bytes(s.req_mem_bytes)} · {bytes(s.max_rss_bytes)}
-        <NearLimit on={near.memory} />
-      </>,
+      failure.exit_code === null ? "Attempt" : "Exit code",
+      failure.exit_code === null ? (
+        failure.attempt_n
+      ) : (
+        <>
+          <span className="sp-mono">{failure.exit_code}</span>, attempt {failure.attempt_n}
+        </>
+      ),
     ],
-    [
-      "Time, limit · used",
-      <>
-        {formatDuration(s.time_limit_s)} · {formatDuration(s.elapsed_s)}
-        <NearLimit on={near.time} />
-      </>,
-    ],
-  ];
+  ] as [string, ReactNode][]).filter(([, value]) => value);
+  const message = failure.message && cause(failure.message) ? failure.message : null;
   const tail = failure.log_tail?.trimEnd().split("\n").slice(-TAIL_LINES).join("\n");
   return (
     <article className="sp-failure" aria-label={`${name}, attempt ${failure.attempt_n}`}>
-      <p className="sp-failure-head">
-        <strong>{lastSegment(failure.process)}</strong>
-        {failure.tag && <span className="sp-mono sp-muted">{failure.tag}</span>}
-        {s.state && (
-          <span className="sp-chip sp-mono" data-tone="failed">
-            {s.state}
-          </span>
-        )}
-      </p>
-      <dl className="sp-facts sp-failure-facts">
-        {facts.map(([term, value]) => (
-          <div key={term}>
-            <dt>{term}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {failure.message && <p className="sp-failure-message">{failure.message}</p>}
-      {tail && (
-        <pre className="sp-code sp-log-tail sp-nowrap" tabIndex={0} aria-label={`${name}, last lines`}>
-          <LogLines text={tail} />
-        </pre>
-      )}
+      <div className="sp-failure-body">
+        <dl className="sp-failure-facts">
+          {facts.map(([term, value]) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="sp-failure-said">
+          {message ? <p className="sp-failure-message">{message}</p> : !tail && <p className="sp-muted">The engine gave no cause: the {snakemake ? "job" : "task"}'s log may say it.</p>}
+          {tail && (
+            <pre className="sp-code sp-log-tail sp-nowrap" tabIndex={0} aria-label={`${name}, last lines`}>
+              <LogLines text={tail} />
+            </pre>
+          )}
+          {(slurm || s.usage_source) && <p className="sp-muted">{sources(s, slurm, run.workflow.engine)}</p>}
+        </div>
+      </div>
       <div className="sp-failure-actions">
-        <Button variant="default" size="xs" leftSection={<Icon name="process" size="button" />} aria-label={`Show the job ${name}`} onClick={() => onOpen({ kind: "task", task })}>
-          Show the job
+        <Button variant="default" size="xs" leftSection={<Icon name="file" size="button" />} aria-label={`Open the log of ${name}`} onClick={() => onOpen({ kind: "task", task })}>
+          Open the {snakemake ? "job" : "task"}'s log
         </Button>
+        {children}
         {failure.work_dir && (
           <CopyButton
             text={failure.work_dir}
@@ -136,15 +145,14 @@ function JobFailure({ run, failure, processes, slurm, onOpen }: { run: RunDetail
             name={`Copy the ${snakemake ? "launch" : "work"} directory of ${name}`}
           />
         )}
-        <span className="sp-muted">{sources(s, slurm, run.workflow.engine)}</span>
       </div>
     </article>
   );
 }
 
-/** The one failure banner of a failed run: the run's own message said once (short, the whole text
- * behind a button), the job that failed first, and what to do next (the engine log, Resume, the other
- * failed jobs). */
+/** The one failure card of a failed run, first on the Summary: the cause, the run's own message said
+ * once (short, the whole text behind a button; whole for a run that failed before any task), the job
+ * that failed first with its key numbers and last lines, and what to do next. */
 export function FailureBanner({
   run,
   processes,
@@ -152,15 +160,17 @@ export function FailureBanner({
   resume,
   onTasks,
   onLogs,
+  onParams,
   onOpen,
 }: {
   run: RunDetail;
   processes: Process[];
   server: ServerVersion | null;
-  /** The Resume the header also offers, here where the question is. */
+  /** Resume, for a run that failed before any task: the header's button is then Copy to a new launch. */
   resume: ReactNode;
   onTasks: () => void;
   onLogs: () => void;
+  onParams: () => void;
   onOpen: (d: Detail) => void;
 }) {
   const slurm = useServer()?.executor === "slurm";
@@ -178,42 +188,75 @@ export function FailureBanner({
   // the engine's head stopped (killed, lost) and no job failed on its own: the engine failed, and
   // the job it cut is context, never the cause (minikube, 2026-12-07)
   const headStop = !!kind && HEAD_STOPS.has(kind) && run.failures.every((f) => f.stopped_with_head);
-  const headline =
-    failed > 0 && !headStop ? `${plural(failed, w.unit, w.units)} failed, and the run stopped` : kind ? `The run stopped: ${classWord(kind)}` : "The run stopped";
-  const others = failed > 0 && (!culprit || run.failures_total > 1);
+  const named = culprit && !headStop;
+  const headline = named
+    ? kind
+      ? `${classWord(kind).replace(/^./, (c) => c.toUpperCase())} in ${lastSegment(culprit.process)}`
+      : `${lastSegment(culprit.process)} failed`
+    : short || (failed > 0 && !headStop ? `${plural(failed, w.unit, w.units)} failed, and the run stopped` : kind ? `The run stopped: ${classWord(kind)}` : "The run stopped");
+  const early = run.summary.tasks.total === 0;
+  const engineLog = (
+    <Button variant="subtle" size="xs" onClick={onLogs}>
+      Engine log
+    </Button>
+  );
+  const others = failed > 0 && (!culprit || run.failures_total > 1) && (
+    <Button variant="default" size="xs" leftSection={<Icon name="list" size="button" />} onClick={onTasks}>
+      See the {plural(run.failures_total || failed, `failed ${w.unit}`, `failed ${w.units}`)}
+    </Button>
+  );
   return (
     <section className="sp-failbanner" aria-label="Why it failed" data-rail="" data-tone="failed">
       <header className="sp-failbanner-head">
         <span className="sp-failbanner-icon" aria-hidden="true">
           <Icon name="cross" />
         </span>
-        <h2 className="sp-failbanner-title">{short || headline}</h2>
-        {kind && (
+        <h2 className="sp-failbanner-title">{headline}</h2>
+        {!named && kind && (
           <span className="sp-chip" data-tone="failed">
             {classWord(kind)}
           </span>
         )}
-        <span className="sp-failbanner-actions">
-          <Button variant="default" size="xs" leftSection={<Icon name="file" size="button" />} onClick={onLogs}>
-            Open the engine log
-          </Button>
-          {resume}
-        </span>
+        {culprit?.scheduler.state && (
+          <span className="sp-chip sp-mono" data-tone="failed">
+            {culprit.scheduler.state}
+          </span>
+        )}
+        {culprit && run.failures_total > 1 && (
+          <span className="sp-muted">
+            1 of {run.failures_total} failed {w.units}
+          </span>
+        )}
       </header>
-      {message && (
+      {named && short && <p className="sp-failbanner-message">{short}</p>}
+      {message && !early && (named || message !== short) && (
         <Disclosure label="Show full message">
           <pre className="sp-code">{message}</pre>
         </Disclosure>
       )}
+      {early && message && message !== short && <pre className="sp-code">{message}</pre>}
       {culprit && headStop && <p className="sp-failbanner-context">{`Running when ${engineName(run.workflow.engine)} stopped, for context:`}</p>}
-      {culprit && <JobFailure run={run} failure={culprit} processes={processes} slurm={slurm} onOpen={onOpen} />}
-      {others && (
-        <p className="sp-failbanner-more">
-          {culprit && `Showing 1 of ${run.failures_total} failed ${w.units}. `}
-          <button type="button" className="sp-link-button" onClick={onTasks}>
-            {w.Units}, filtered to Failed <Icon name="arrowRight" />
-          </button>
-        </p>
+      {culprit ? (
+        <>
+          <JobFailure run={run} failure={culprit} processes={processes} slurm={slurm} onOpen={onOpen}>
+            {others}
+            {engineLog}
+          </JobFailure>
+          {resume}
+        </>
+      ) : (
+        <div className="sp-failure-actions">
+          {others}
+          <Button variant="default" size="xs" leftSection={<Icon name="file" size="button" />} onClick={onLogs}>
+            Open the engine log
+          </Button>
+          {early && (
+            <Button variant="default" size="xs" leftSection={<Icon name="sliders" size="button" />} onClick={onParams}>
+              See the parameters
+            </Button>
+          )}
+          {resume}
+        </div>
       )}
     </section>
   );

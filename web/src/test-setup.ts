@@ -4,10 +4,11 @@ import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { resetShared } from "./shared";
 
+// the Launch wizard's draft and the Runs list's place live in sessionStorage: a test must not find
+// the last one's. First here, so last to run: a page writes its place when it is unmounted.
+afterEach(() => window.sessionStorage.clear());
 afterEach(cleanup);
 afterEach(resetShared);
-// the Launch wizard's draft lives in sessionStorage: a test must not find the last one's
-afterEach(() => window.sessionStorage.clear());
 
 window.matchMedia ??= (query: string) =>
   ({

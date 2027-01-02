@@ -109,16 +109,17 @@ const list = async (items: unknown[]) => {
 };
 const headers = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());
 
-test("two columns, each with the tool's mark and name; columns saved before they exist show them once", async () => {
-  window.localStorage.setItem("spectio.runs.columns.v1", JSON.stringify(["name", "state"]));
+test("two columns, each with the tool's mark and name, once a run has them", async () => {
+  window.localStorage.setItem("spectio.runs.columns.v2", JSON.stringify(["name", "state", "data_from", "results_in"]));
   const table = await list([run({ links: [BOARD, INPUTS, RECORD] }), run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V1X", name: "other", links: [] })]);
-  // Where is a later column too, offered once; the pin and the actions are always there
-  await waitFor(() => expect(headers(table)).toEqual(["", "Pinned", "Run", "State", "Data from", "Results in", "Where", "Open or copy", "Cancel or delete"]));
+  // the pin and the actions are always there
+  await waitFor(() => expect(headers(table)).toEqual(["", "Pinned", "Run", "State", "Data from", "Results in", "Open or copy", "Cancel or delete"]));
   const from = await within(table).findByRole("link", { name: /^5 datasets from LabID, / });
   expect(from).toHaveAttribute("href", `/runs/${ID}`);
   expect(from.closest(".sp-trail-cell")).toHaveTextContent("5 datasetsLabID");
   expect(within(table).getByRole("link", { name: /^Dashboard of .* in depictio \(new tab\)$/ })).toHaveAttribute("href", "https://depictio.example/b/1");
-  expect(within(table).getAllByText("—")).toHaveLength(4); // the other run's two ends, and Where on both
+  expect(within(table).getAllByText("—")).toHaveLength(2); // the other run's two ends
+  window.localStorage.removeItem("spectio.runs.columns.v2");
 });
 
 test("a source with no mark of its own has its name; a column no run needs is left out", async () => {

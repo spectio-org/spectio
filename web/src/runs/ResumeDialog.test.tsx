@@ -113,14 +113,13 @@ test.each([
   ["head_unverified", { head: { ...HEAD_ENDED, node: "login2" } }, "The head may still be running on login2, and Spectio cannot check it from login1. Resume when it has ended."],
   ["launch_dir_refused", {}, "Spectio will not resume in this run's launch directory: it, or a file in it, is not yours or is writable by others."],
   ["session_id_refused", {}, "This run's Nextflow session ID is not one Spectio can pass to -resume."],
-])("a refused Resume (%s) stays visible, aria-disabled, its reason as text", async (reason, over, words) => {
+])("a refused Resume (%s) gives its place to Copy to a new launch, its reason once in the failure card", async (reason, over, words) => {
   detail(failedRun({ actions: { resume: { allowed: false, reason } }, ...over }));
   app(`/runs/${ID}`);
-  const resume = await within(await header()).findByRole("button", { name: "Resume" });
-  expect(resume).toHaveAttribute("aria-disabled", "true");
-  expect(resume).toHaveAccessibleDescription(words);
-  await userEvent.click(resume);
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await within(await header()).findByRole("link", { name: "Copy to a new launch" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+  const why = await screen.findByRole("region", { name: "Why it failed" });
+  expect(within(why).getByText(/^Cannot be resumed\./)).toHaveTextContent(`Cannot be resumed. ${words}`);
 });
 
 test("a resume in progress links to the child that runs", async () => {
@@ -131,9 +130,9 @@ test("a resume in progress links to the child that runs", async () => {
     }),
   );
   app(`/runs/${ID}`);
-  const resume = await within(await header()).findByRole("button", { name: "Resume" });
-  expect(resume).toHaveAccessibleDescription("A resume of this run is already running: wgs-cohort-12-T9C2D.");
-  const link = within(await header()).getAllByRole("link", { name: /wgs-cohort-12-T9C2D/ })[0];
+  const why = await screen.findByRole("region", { name: "Why it failed" });
+  expect(within(why).getByText(/^Cannot be resumed\./)).toHaveTextContent("A resume of this run is already running: wgs-cohort-12-T9C2D.");
+  const link = within(why).getAllByRole("link", { name: /wgs-cohort-12-T9C2D/ })[0];
   expect(link.getAttribute("href")).toBe(`/runs/${CHILD}`);
   expect(getComputedStyle(link).color).toBe("var(--sp-text-link)"); // FU-P3-104: the app's link style
 });
@@ -170,7 +169,7 @@ test("a resumed run's facts say Resume of its parent", async () => {
 });
 
 test.each([
-  ["failed", true, "menu"],
+  ["failed", false, "primary"],
   ["cancelled", true, "menu"],
   ["succeeded", false, "primary"],
   ["running", false, "none"],

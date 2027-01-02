@@ -1108,6 +1108,8 @@ class Process(BaseModel):
     lower_bound: bool
     efficiency: ProcessEfficiency
     pipeline_order: int  # 0 first: the rule graph's topological order, else `items`' (FU-P3-82)
+    first_start: str | None = None  # its first attempt's record time
+    last_end: str | None = None  # its last end; null while a task is open or unmeasured
 
 
 class ProcessList(BaseModel):

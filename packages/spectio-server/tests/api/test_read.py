@@ -92,7 +92,12 @@ def test_run_detail_after_replay(authed_client: TestClient, replayed_flaky: str)
     keys = {"process", "stage_id", "counts", "retries"}
     keys |= {"status", "is_checkpoint", "lower_bound", "efficiency"}  # P1 Task 34
     keys |= {"pipeline_order"}  # FU-P3-82
+    keys |= {"first_start", "last_end"}  # the Summary's time axis
     assert all(set(p) == keys for p in processes)
+    assert all(p["first_start"] <= p["last_end"] for p in processes)
+    graph_nodes = authed_client.get(f"{RUNS}/{replayed_flaky}/graph").json()["nodes"]
+    spans = {n["id"]: (n["first_start"], n["last_end"]) for n in graph_nodes}  # the graph's too
+    assert all(spans[p["process"]] == (p["first_start"], p["last_end"]) for p in processes)
     assert [p["pipeline_order"] for p in processes] == list(range(len(FLAKY_PROCESSES)))
     assert {p["status"] for p in processes} == {"done"}
 
@@ -219,6 +224,7 @@ def test_runs_filters_and_their_choices(
     assert counts(group_by="source") == {"nf-core": 3}
     assert counts(group_by="workflow") == {"nf-core/rnaseq": 3}
     assert counts(group_by="target") == {"module": 1, "none": 2}
+    assert counts(group_by="engine", state="failed") == {"nextflow": 2}
     assert counts(group_by="failure") == {"tool_error": 1}
     assert counts(group_by="state", failure="tool_error") == {"failed": 1}
 

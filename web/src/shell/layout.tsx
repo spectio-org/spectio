@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, type Ref, createContext, useContext } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../icons";
+import { useRunsSearch } from "../runs/runsPlace";
 
 // The shell's layout for the pages (ui-spec §4.11): whether this is the phone, and there the top
 // bar's second row (MLiteTopbar `hasTitle`), where a page puts its title (UX-PAR-08).
@@ -32,11 +33,12 @@ interface Props {
  * back link; the row stays in view while the page scrolls. Elsewhere nothing. */
 export function PhoneTitle({ title, sub, back, titleRef }: Props) {
   const { phone, titleRow } = useContext(LayoutContext);
+  const runsSearch = useRunsSearch();
   if (!phone || !titleRow) return null;
   return createPortal(
     <>
       {back && (
-        <Link to={back.to} className="sp-key sp-back" aria-label={`Back to ${back.label}`}>
+        <Link to={back.to} search={(back.to === "/runs" ? runsSearch : {}) as never} className="sp-key sp-back" aria-label={`Back to ${back.label}`}>
           <Icon name="chevronLeft" size="nav" />
         </Link>
       )}

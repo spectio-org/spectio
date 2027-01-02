@@ -10,7 +10,7 @@ import {
   runWord,
   shortId,
   stageWord,
-  stagesLine, refresh } from "./stateWord";
+  refresh } from "./stateWord";
 
 test("run states read as the words of ui-spec §3.1", () => {
   expect(runWord("queued")).toBe("Queued");
@@ -71,12 +71,6 @@ test("stage states map to the words of the ui-spec §4.4 note", () => {
   expect(stageWord(stage("skipped"), true)).toBe("Not run");
   expect(stageWord(stage("running"), true)).toBe("Stopped");
   expect(stageWord(stage("not_started"), true)).toBe("Not run");
-});
-
-test('the header line of a run with stages reads "n of m stages done · k running"', () => {
-  const stages = [stage("completed"), stage("completed"), stage("running"), stage("not_started")];
-  expect(stagesLine(stages)).toBe("2 of 4 stages done · 1 running");
-  expect(stagesLine([])).toBeNull();
 });
 
 test("the short id is the last six characters of the ULID", () => {

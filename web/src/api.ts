@@ -689,6 +689,9 @@ export interface Process {
   efficiency?: ProcessEfficiency;
   /** 0 first: the rule graph's topological order, else the list's (FU-P3-82). */
   pipeline_order?: number;
+  /** Its first attempt's record time, and its last end: null while a task is open or unmeasured. */
+  first_start?: string | null;
+  last_end?: string | null;
 }
 
 /** Schema `Stage`. */
@@ -990,7 +993,7 @@ export function runsActivity(params: { since: string; utc_offset: number }, sign
 }
 
 /** How many runs the filters keep, by state or by one of the filters' own values. */
-export function runsSummary(params: RunsFilter & { group_by?: "state" | "engine" | "source" | "workflow" | "target" | "failure" } = {}, signal?: AbortSignal): Promise<Summary> {
+export function runsSummary(params: RunsFilter & { state?: string; group_by?: "state" | "engine" | "source" | "workflow" | "target" | "failure" } = {}, signal?: AbortSignal): Promise<Summary> {
   return call(`/runs:summary${query({ group_by: "state", ...params })}`, { signal });
 }
 

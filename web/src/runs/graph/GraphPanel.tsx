@@ -1,7 +1,8 @@
 // The run's Graph tab (issue #160; ui-spec §4.14): the graph of GET /runs/{id}/graph, refetched
-// live, with the Jobs level, Compare with another run, Replay, lineage and the node sheet
+// live, drawn by stages (StageFlow) or as the free map (GraphView), with the Jobs level, Compare with another run, Replay, lineage and the node sheet
 // (status, parameters with this run's values, outputs read live, jobs).
 import { NativeSelect } from "@mantine/core";
+import { useMediaQuery } from "@mantine/hooks";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ApiError, type Json, type Run, type RunDetail, type Task, listRuns, listTasks, resultUrl } from "../../api";
@@ -17,6 +18,7 @@ import { BAND_WORDS, FlagChip, GICONS, GraphView, Panel, formatSeconds, kindIcon
 import { type Declared, collapse, declarations, jobMetrics, jobStatus, type NodeDiff, OUTLIER, type View, type ViewEdge, type ViewNode, bandOf, diffGraphs, durationOf, lineage, timeSpan, toggled } from "./model";
 import { type GraphSearch, type GraphSettings, searchOf, settingsOf } from "./settings";
 import { useStage } from "./stage";
+import { StageFlow } from "./StageFlow";
 import { type GraphDocument, type GraphNode, type NodeOutput, getNodeOutputs, getOutputHead, getRunGraph } from "./types";
 
 /** The Jobs level draws one node per job: every step's jobs, in pipeline order, until this many. */
@@ -343,6 +345,10 @@ interface SheetProps {
   onNode: (id: string) => void;
   /** A group drawn as an area, opened from its name: it folds, and has no lineage of its own. */
   area: boolean;
+  /** Opened from the stages view: no map actions (fold, focus, hide, trace). */
+  plain: boolean;
+  /** Drawn as a sheet over the page. */
+  sheet: boolean;
 }
 
 /** A job's key as name and value pairs: Snakemake's `k=v` wildcards, or Nextflow's tag. */
@@ -482,7 +488,7 @@ function Params({ run, params, label }: { run: RunDetail; params: string[]; labe
   );
 }
 
-function NodeSheet({ run, doc, view, node, task, diff, onClose, onMember, onTrace, onOpen, onTasks, onToggle, onFocus, onHide, onEdge, trace, siblings, onNode, area }: SheetProps) {
+function NodeSheet({ run, doc, view, node, task, diff, onClose, onMember, onTrace, onOpen, onTasks, onToggle, onFocus, onHide, onEdge, trace, siblings, onNode, area, plain, sheet }: SheetProps) {
   const byId = new Map(doc.nodes.map((n) => [n.id, n]));
   const members = node ? node.members.map((m) => byId.get(m)).filter((m) => !!m) : [];
   const single = node && members.length === 1 && node.id === members[0].id ? members[0] : null;
@@ -502,7 +508,7 @@ function NodeSheet({ run, doc, view, node, task, diff, onClose, onMember, onTrac
   const codeOf = single ?? (node?.kind === "job" ? byId.get(node.members[0]) : undefined);
   const r = task?.resources;
   return (
-    <Panel id={node?.id ?? null} opened={node !== null} onClose={onClose} title={node ? node.label : ""} icon={kindIcon(node?.kind ?? "process")} tone={tone} kind={node ? (node.kind === "job" ? `job of ${node.step}` : kindWord(node.kind)) : ""}>
+    <Panel id={node?.id ?? null} opened={node !== null} sheet={sheet} onClose={onClose} title={node ? node.label : ""} icon={kindIcon(node?.kind ?? "process")} tone={tone} kind={node ? (node.kind === "job" ? `job of ${node.step}` : kindWord(node.kind)) : ""}>
       {node && (
         <section className="sp-sheet" aria-label={node.label}>
           <div className="sp-ghero">
@@ -534,6 +540,7 @@ function NodeSheet({ run, doc, view, node, task, diff, onClose, onMember, onTrac
             ))}
           </div>
           {diff && diff.change === "added" && <p className="sp-gnote">New in this run: the compared run did not have it.</p>}
+          {!plain && (
           <div className="sp-gactions" role="group" aria-label={`Actions on ${node.label}`}>
             {group && (
               <button type="button" className="sp-gaction" onClick={() => onToggle(group)} aria-label={boxed ? `Unfold ${node.label}` : `Fold ${groupLabel(doc, group)}`}>
@@ -566,6 +573,7 @@ function NodeSheet({ run, doc, view, node, task, diff, onClose, onMember, onTrac
               </button>
             )}
           </div>
+          )}
           {/* where to go from here, as the same light buttons (Thomas: consistent icons) */}
           {(task || (single && single.kind !== "gate")) && (
             <div className="sp-gactions sp-gactions-go" role="group" aria-label={`Open ${node.label} elsewhere`}>
@@ -703,7 +711,7 @@ function Declares({ name, label, code, engine, section, where }: { name: string;
 /** What flows along a link: Snakemake links steps through files, Nextflow through channels whose
  * items are the files the upstream step emitted. Shown: the two steps, the link between them, and
  * the upstream side's recorded outputs as file cards. */
-function EdgeSheet({ run, doc, view, edge, onClose, onNode }: { run: RunDetail; doc: GraphDocument; view: View; edge: ViewEdge | null; onClose: () => void; onNode: (id: string) => void }) {
+function EdgeSheet({ run, doc, view, edge, onClose, onNode, sheet }: { sheet: boolean; run: RunDetail; doc: GraphDocument; view: View; edge: ViewEdge | null; onClose: () => void; onNode: (id: string) => void }) {
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const names = new Map(doc.nodes.map((n) => [n.id, n.name]));
   const from = edge ? byId.get(edge.source) : undefined;
@@ -723,7 +731,7 @@ function EdgeSheet({ run, doc, view, edge, onClose, onNode }: { run: RunDetail; 
     </button>
   );
   return (
-    <Panel id={edge?.id ?? null} opened={edge !== null} onClose={onClose} title={edge ? `${from?.label ?? edge.source} → ${to?.label ?? edge.target}` : ""} icon={smk ? GICONS.file : GICONS.channel} kind={smk ? "files" : "channel"}>
+    <Panel id={edge?.id ?? null} opened={edge !== null} sheet={sheet} onClose={onClose} title={edge ? `${from?.label ?? edge.source} → ${to?.label ?? edge.target}` : ""} icon={smk ? GICONS.file : GICONS.channel} kind={smk ? "files" : "channel"}>
       {edge && (
         <section className="sp-sheet" aria-label="Link">
           <div className="sp-gflow-diagram">
@@ -885,6 +893,9 @@ function Unused({ steps }: { steps: GraphNode[] }) {
 export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
   const phone = usePhone();
   const settings = settingsOf(search, phone);
+  const map = settings.view === "map";
+  // the stages view has no room beside its maps under 1000 px: the details are a sheet there
+  const narrow = useMediaQuery("(max-width: 999px)", false, { getInitialValueInEffect: false }) ?? false;
   const [doc, setDoc] = useState<GraphDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [jobs, setJobs] = useState<Record<string, Task[]>>({});
@@ -950,7 +961,7 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
   }, [doc, view, settings.node]);
   const span = doc ? timeSpan(doc) : null;
   const stage = useRef<HTMLDivElement>(null);
-  useStage(stage, !error && !!view && !!doc?.nodes.length);
+  useStage(stage, map && !error && !!view && !!doc?.nodes.length);
 
   if (error) return <p role="alert">The graph could not be read: {error}</p>;
   if (!doc || !shown || !view) return <p className="sp-muted">Drawing the graph…</p>;
@@ -965,6 +976,76 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
   const note = PRODUCER_NOTES[doc.producer];
   const shownJobs = expanded.reduce((n, s) => n + (jobs[s.id]?.length ?? 0), 0);
   const left = shown.nodes.filter((n) => Object.values(n.counts ?? {}).some((c) => c > 0) && !jobs[n.id]?.length).length;
+
+  const replay = span && span.to > span.from ? <Replay span={span} at={replayAt} onAt={setReplayAt} /> : null;
+  // back to the stages: what only the map reads is left behind
+  const stages = () => {
+    setEdge(null);
+    setTrace(null);
+    set({ view: "stages", level: "process", layout: "layered-tb", fold: [], focus: null, hide: [], show: phone ? "list" : "map", node: null });
+  };
+
+  const edgeSheet = <EdgeSheet run={run} doc={doc} view={view} edge={edge} sheet={!map && narrow} onClose={() => setEdge(null)} onNode={(id) => (setEdge(null), set({ node: id }))} />;
+  const nodeSheet = (
+    <NodeSheet
+      run={run}
+      doc={doc}
+      view={drawn ? view : groupView ?? view}
+      node={map ? selected : drawn}
+      task={task}
+      siblings={task ? jobs[task.process] ?? [] : []}
+      area={!drawn && groupView !== null}
+      plain={!map}
+      sheet={!map && narrow}
+      onNode={(id) => set({ node: id })}
+      diff={selected ? diff?.get(selected.id) ?? null : null}
+      onClose={() => set({ node: null })}
+      // a step listed in a group's panel: open its groups where we are, at the same
+      // level, so it is drawn and its panel opens (Thomas: the panel just closed)
+      onMember={(id) => {
+        const opened = settings.level === "subworkflow" || settings.level === "stage";
+        // at a folded level, only the groups it folds: its subworkflows, or its stage
+        const around = groupsAround(doc, id).filter((g) => !opened || g.startsWith(settings.level === "stage" ? "stage:" : "sub:"));
+        set({ node: id, fold: opened ? [...new Set([...settings.fold, ...around])] : settings.fold.filter((f) => !around.includes(f)) });
+      }}
+      onTrace={(direction) => {
+        setTrace(direction && selected ? { id: selected.id, direction } : null);
+      }}
+      trace={trace && selected && trace.id === selected.id ? trace.direction : null}
+      onOpen={(d) => (set({ node: null }), onOpen(d))}
+      onTasks={onTasks}
+      onToggle={(g) => set({ fold: toggled(settings.fold, g), node: null })}
+      // at the folded levels `fold` lists the opened groups; elsewhere the folded ones (CR-02)
+      onFocus={(g) => set({ focus: g, fold: settings.level === "subworkflow" || settings.level === "stage" ? [...new Set([...settings.fold, g])] : settings.fold.filter((f) => f !== g) })}
+      onHide={(id) => set({ hide: [...settings.hide, id], node: null })}
+      onEdge={(e) => (set({ node: null }), setEdge(e))}
+    />
+  );
+
+  if (!map)
+    return (
+      <div className="sp-gstage" ref={stage}>
+        <StageFlow
+          doc={shown}
+          title={run.name ?? run.id}
+          settings={settings}
+          onSettings={set}
+          replayAt={replayAt}
+          onReplay={replay ? () => setReplayAt(replayAt === null ? span!.from : null) : null}
+          replay={replayAt === null ? null : replay}
+          narrow={narrow}
+          details={edge ? edgeSheet : drawn ? nodeSheet : null}
+          onChoose={(id) => (setEdge(null), set({ node: id }))}
+          notes={
+            <>
+              {doc.producer === "bioflow-insight" && <p className="sp-gnote">{note}</p>}
+              {!doc.complete && doc.producer !== "stages-only" && <p className="sp-gnote">The graph can still grow: steps after an open checkpoint join it once the checkpoint ends.</p>}
+            </>
+          }
+        />
+        <Unused steps={unused} />
+      </div>
+    );
 
   return (
     <div className="sp-gstage" ref={stage}>
@@ -989,41 +1070,18 @@ export function GraphPanel({ run, search, onSearch, onOpen, onTasks }: Props) {
         source={source}
         side={
           <>
-            <EdgeSheet run={run} doc={doc} view={view} edge={edge} onClose={() => setEdge(null)} onNode={(id) => (setEdge(null), set({ node: id }))} />
-            <NodeSheet
-              run={run}
-              doc={doc}
-              view={drawn ? view : groupView ?? view}
-              node={selected}
-              task={task}
-              siblings={task ? jobs[task.process] ?? [] : []}
-              area={!drawn && groupView !== null}
-              onNode={(id) => set({ node: id })}
-              diff={selected ? diff?.get(selected.id) ?? null : null}
-              onClose={() => set({ node: null })}
-              // a step listed in a group's panel: open its groups where we are, at the same
-              // level, so it is drawn and its panel opens (Thomas: the panel just closed)
-              onMember={(id) => {
-                const opened = settings.level === "subworkflow" || settings.level === "stage";
-                // at a folded level, only the groups it folds: its subworkflows, or its stage
-                const around = groupsAround(doc, id).filter((g) => !opened || g.startsWith(settings.level === "stage" ? "stage:" : "sub:"));
-                set({ node: id, fold: opened ? [...new Set([...settings.fold, ...around])] : settings.fold.filter((f) => !around.includes(f)) });
-              }}
-              onTrace={(direction) => {
-                setTrace(direction && selected ? { id: selected.id, direction } : null);
-              }}
-              trace={trace && selected && trace.id === selected.id ? trace.direction : null}
-              onOpen={(d) => (set({ node: null }), onOpen(d))}
-              onTasks={onTasks}
-              onToggle={(g) => set({ fold: toggled(settings.fold, g), node: null })}
-              // at the folded levels `fold` lists the opened groups; elsewhere the folded ones (CR-02)
-              onFocus={(g) => set({ focus: g, fold: settings.level === "subworkflow" || settings.level === "stage" ? [...new Set([...settings.fold, g])] : settings.fold.filter((f) => f !== g) })}
-              onHide={(id) => set({ hide: [...settings.hide, id], node: null })}
-              onEdge={(e) => (set({ node: null }), setEdge(e))}
-            />
+            {edgeSheet}
+            {nodeSheet}
           </>
         }
-        extra={span && span.to > span.from && <Replay span={span} at={replayAt} onAt={setReplayAt} />}
+        extra={
+          <>
+            <button type="button" className="sp-gbtn" onClick={stages}>
+              <Icon name={GICONS.stage} /> Stages
+            </button>
+            {replay}
+          </>
+        }
         more={<Compare run={run} value={compareId} onChange={setCompareId} />}
         notes={
           <>

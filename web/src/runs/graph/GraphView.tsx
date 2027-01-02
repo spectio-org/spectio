@@ -560,7 +560,7 @@ function useShown(doc: GraphDocument, settings: GraphSettings, jobs: Record<stri
   return { view, status, matches, crit, heat: heated, odd };
 }
 
-function ariaOf(n: ViewNode, status: ProcessStatus | null, extra: string[]): string {
+export function ariaOf(n: ViewNode, status: ProcessStatus | null, extra: string[]): string {
   const { done, total } = progress(n.counts);
   const parts = [n.label, kindWord(n.kind), statusWord(status)];
   if (n.kind !== "job" && total > 0) parts.push(`${done} of ${total} jobs done`);
@@ -1189,7 +1189,7 @@ function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onE
   upstream: boolean;
   onNext: () => void;
   matches: number;
-  onExport: (kind: "svg" | "png" | "html" | "copy") => void;
+  onExport: (kind: ExportKind) => void;
   extra?: ReactNode;
   more?: ReactNode;
   legend: ReactNode;
@@ -1276,6 +1276,26 @@ function Toolbar({ settings, onSettings, runtime, upstream, onNext, matches, onE
   );
 }
 
+export type ExportKind = "svg" | "png" | "html" | "copy";
+
+/** Downloads or copies the map of `view`; `said` and `failed` get what to tell the user. */
+export function exportGraph(kind: ExportKind, view: View, layout: GraphSettings["layout"], title: string, engine: GraphDocument["engine"], said: (text: string) => void, failed: (text: string) => void) {
+  const placed = place(view, layout);
+  const svg = toSvg(view, placed, title);
+  const name = `${title.replace(/[^\w.-]+/g, "_")}-graph.${kind}`;
+  if (kind === "svg") download(name, new Blob([svg], { type: "image/svg+xml" }));
+  else if (kind === "html") download(name, new Blob([toHtml(view, placed, title, engine)], { type: "text/html" }));
+  else if (kind === "copy")
+    // the item takes the promise, so the write starts within the click (Safari, CR-12)
+    Promise.resolve()
+      .then(() => navigator.clipboard.write([new ClipboardItem({ "image/png": svgToPng(svg) })]))
+      .then(
+        () => said("The map is copied as a PNG."),
+        () => failed("The PNG could not be copied: this browser refused the clipboard. Use the PNG button instead."),
+      );
+  else svgToPng(svg).then((b) => download(name, b), (e: Error) => failed(`The PNG could not be made: ${e.message}`));
+}
+
 /** Fitting the map leaves a margin round it; nothing is drawn over its top since the legend moved
  * into the toolbar. */
 const FIT = { padding: "24px" } as const;
@@ -1289,23 +1309,10 @@ function Inner({ doc, title, settings, onSettings, runtime = false, jobs, decor 
   const [exportError, setExportError] = useState<string | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const layout = settings.layout === "upstream" && !hasUpstream(shown.view) ? "layered-tb" : settings.layout;
-  const onExport = (kind: "svg" | "png" | "html" | "copy") => {
-    const placed = place(shown.view, layout);
-    const svg = toSvg(shown.view, placed, title);
-    const name = `${title.replace(/[^\w.-]+/g, "_")}-graph.${kind}`;
+  const onExport = (kind: ExportKind) => {
     setExportError(null);
     setSaid(null);
-    if (kind === "svg") download(name, new Blob([svg], { type: "image/svg+xml" }));
-    else if (kind === "html") download(name, new Blob([toHtml(shown.view, placed, title, doc.engine)], { type: "text/html" }));
-    else if (kind === "copy")
-      // the item takes the promise, so the write starts within the click (Safari, CR-12)
-      Promise.resolve()
-        .then(() => navigator.clipboard.write([new ClipboardItem({ "image/png": svgToPng(svg) })]))
-        .then(
-          () => setSaid("The map is copied as a PNG."),
-          () => setExportError("The PNG could not be copied: this browser refused the clipboard. Use the PNG button instead."),
-        );
-    else svgToPng(svg).then((b) => download(name, b), (e: Error) => setExportError(`The PNG could not be made: ${e.message}`));
+    exportGraph(kind, shown.view, layout, title, doc.engine, setSaid, setExportError);
   };
   const nextRef = useRef<(() => void) | null>(null);
   const onToggle = useCallback(
@@ -1536,8 +1543,8 @@ function Resizer({ panel }: { panel: MutableRefObject<HTMLElement | null> }) {
 
 /** The details of a step or a link: docked beside the map, so the map stays in view and usable
  * (Escape or × closes it, and focus goes back to where it was); a sheet on a phone. */
-export function Panel({ id, opened, title, icon, onClose, children, tone, kind }: { id: string | null; opened: boolean; title: string; icon: IconName; onClose: () => void; children: ReactNode; tone?: string; kind?: string }) {
-  const phone = usePhone();
+export function Panel({ id, opened, title, icon, onClose, children, tone, kind, sheet = false }: { /** A sheet over the page, as on the phone. */ sheet?: boolean; id: string | null; opened: boolean; title: string; icon: IconName; onClose: () => void; children: ReactNode; tone?: string; kind?: string }) {
+  const phone = usePhone() || sheet;
   const ref = useRef<HTMLElement>(null);
   const close = useRef(onClose);
   close.current = onClose;

@@ -1,6 +1,6 @@
 import { Button, Modal, SegmentedControl, Select, Tabs } from "@mantine/core";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { type ReactNode, type Ref, Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type Ref, Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ApiError,
   type LogSource,
@@ -33,17 +33,16 @@ import { HistoryPanel } from "./RunSharing";
 import { usePageCrumb } from "../shell/crumb";
 import { FoldSection } from "../shell/FoldSection";
 import { usePhone } from "../shell/layout";
-import { EmptyState, ErrorPanel, SkeletonRows } from "../shell/States";
-import { EngineMark } from "../shell/EngineMark";
+import { EmptyState, ErrorPanel } from "../shell/States";
 import { Toolbar } from "../shell/Toolbar";
 import { useAccountingReads } from "./accounting";
 import { IconChip } from "../shell/ui";
-import { ProcessFocus, ProcessRows, noneText, selectedProcess } from "./ProcessMaster";
+import { ProcessFocus } from "./ProcessMaster";
+import { StageTable } from "./StageTable";
 import { CopyButton, useCopyStatus } from "./CopyMenu";
 import { TASK_ID, taskSearch } from "./explorer";
-import { Disclosure } from "./Disclosure";
 import { GateNotice } from "../review/GateNotice";
-import { FailureBanner, failureCulprit } from "./FailureBanner";
+import { FailureBanner } from "./FailureBanner";
 import { type Detail, JobPanel } from "./JobPanel";
 import { LogLines, LogViewer, ToolButton } from "./LogViewer";
 import { PerformanceTab } from "./PerformanceTab";
@@ -52,24 +51,21 @@ import { ResourcesCell, problemOf } from "./ResourceBars";
 import { IdentityCells, IdentityHeads, identityColumns } from "./TaskIdentity";
 import { isLow, isNear, percent, resourcesLine } from "./resources";
 import { ParamsPanel } from "./ParamsPanel";
-import { MASKED, leaves, paramCount, valueAt } from "./usedParams";
+import { paramCount } from "./usedParams";
 import { ResultsSection } from "./ResultsSection";
-import { ResumeAction } from "./ResumeDialog";
+import { ResumeAction, ResumeRefused, canResume } from "./ResumeDialog";
 import { DataTrail } from "./DataTrail";
-import { RunHeader, runDirectory } from "./RunHeader";
+import { RunFacts, RunHeader, runDirectory } from "./RunHeader";
 import { StepSpec } from "./StepSpec";
 import { CheckpointMark, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
 import {
   engineName,
   isTerminal,
   lastSegment,
-  neededFirst,
   plural,
   processState,
   refresh,
   type Shown,
-  stageWord,
-  stageName,
   sum,
   taskWord,
   tone,
@@ -78,7 +74,6 @@ import {
 } from "./stateWord";
 
 export const RUN_ID = /^run_[0-7][0-9A-HJKMNP-TV-Z]{25}$/; // api §7, as the server checks it
-const NOT_RECORDED: Record<string, string> = { commit: "Git commit" }; // the others read as they are
 const CANCELLABLE = new Set(["preparing", "queued", "running"]); // api §5.16: a preparing run too
 const LOGS: { source: LogSource; label: string }[] = [
   { source: "head-out", label: "Head output" },
@@ -87,22 +82,6 @@ const LOGS: { source: LogSource; label: string }[] = [
 ];
 
 /** The run's log sources: Head errors only when its head wrote head.err (FU-P3-124). */
-const STAGE_BASIS: Record<string, string> = {
-  subworkflows: "subworkflows",
-  files: "rule files",
-  module: "module names",
-  prefix: "shared name prefixes",
-  headers: "the Snakefile's section comments",
-  folders: "output folders",
-};
-
-/** What the detected stages were grouped by (ui-spec §5.1.1); nothing to say for declared ones. */
-function stagesBasis(basis: string[] | undefined, groups: string): string | null {
-  if (basis?.includes("all")) return `Nothing here groups the ${groups}, so they are all in one stage. `;
-  const by = (basis ?? []).flatMap((b) => STAGE_BASIS[b] ?? []);
-  return by.length ? `Detected from ${by.join(", ")}. ` : null;
-}
-
 const logsOf = (run: RunDetail) => LOGS.filter((l) => l.source !== "head-err" || run.head_logs.includes("head-err"));
 
 const TABS = ["summary", "results", "tasks", "performance", "parameters", "logs", "graph", "history"] as const;
@@ -124,7 +103,7 @@ export function runSearch(search: Record<string, unknown>): RunSearch {
 }
 
 function tabSearch(search: Record<string, unknown>): RunSearch {
-  // "summary" stays in the URL: a finished run opens on Results unless a tab is chosen
+  // "summary" stays in the URL when it was chosen
   const tab = TABS.find((t) => t === search.tab);
   // the Summary's selected process (?p=), kept with the tab when it is named
   if (tab === undefined || tab === "summary") {
@@ -163,10 +142,6 @@ function OpenProcess({ name, w, onOpen }: { name: string; w: Words; onOpen: (d: 
   );
 }
 
-/** On the phone, one card per process (MLiteRunDetail; UX-PAR-10): name and state word, the
- * bar, then the counts the table has in columns. */
-type Rows = { processes: Process[]; ended: boolean; open: string[]; label: string; w: Words; onOpen: (d: Detail) => void };
-
 /** The process's name, and the "Checkpoint" mark of a checkpoint rule. */
 function NameCell({ p, w, onOpen }: { p: Process; w: Words; onOpen: (d: Detail) => void }) {
   return (
@@ -177,53 +152,9 @@ function NameCell({ p, w, onOpen }: { p: Process; w: Words; onOpen: (d: Detail) 
   );
 }
 
-function ProcessCards({ processes, ended, open, label, w, onOpen }: Rows) {
-  return (
-    <ul className="sp-cards-list" aria-label={label}>
-      {neededFirst(processes).map((p) => {
-        const all = total(p.counts);
-        const done = sum(p.counts, "succeeded", "cached", "stored");
-        const { state, word } = processState(p, ended, open);
-        const notes = [
-          [sum(p.counts, "running"), "running"],
-          [sum(p.counts, "submitted"), "queued"],
-          [sum(p.counts, "pending"), "pending"],
-          [sum(p.counts, "failed"), "failed"],
-          [p.retries, "retried"],
-        ]
-          .filter(([n]) => n)
-          .map(([n, name]) => `${n} ${name}`)
-          .join(" · ");
-        return (
-          <li key={p.process} className="sp-row-card" data-rail="" data-tone={tone(state)} data-quiet={p.status === "not_needed" || undefined}>
-            <span className="sp-row-card-top">
-              <span>
-                <NameCell p={p} w={w} onOpen={onOpen} />
-              </span>
-              <Word state={state} word={word} />
-            </span>
-            {all ? <Progress bar done={done} total={all} lower={p.lower_bound} unit={w.units} /> : <span className="sp-done">{noneText(p, w, ended)}</span>}
-            {notes && <span className="sp-muted">{notes}</span>}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-type TableRows = Rows & { selected?: string; onSelect: (process: string) => void };
-
-/** The processes of a group: on the phone one card each, on a desktop the master's compact rows. */
-function ProcessTable({ processes, ended, open, label, w, onOpen, selected, onSelect }: TableRows) {
-  const phone = usePhone();
-  if (!processes.length) return <p className="sp-muted">No {w.unit} started.</p>;
-  if (phone) return <ProcessCards processes={processes} ended={ended} open={open} label={label} w={w} onOpen={onOpen} />;
-  return <ProcessRows processes={neededFirst(processes)} ended={ended} open={open} label={label} w={w} selected={selected} onSelect={onSelect} />;
-}
-
 /** A Snakemake target run as the chain Launch showed (ui-spec §4.15): the rules it runs in pipeline
  * order, each with its jobs done and its state's tone, the target last; then the rules it does not
- * need, dimmed. The process table below keeps the counts; a phone has no table without stages, so
+ * need, dimmed. The table below keeps the counts; a phone without stages shows the chain alone, so
  * there each step's name opens its rule and shows its retries. */
 function TargetSteps({ run, steps, outside, ended, open, onOpen }: { run: RunDetail; steps: Process[]; outside: string[]; ended: boolean; open: string[]; onOpen?: (d: Detail) => void }) {
   const target = run.target?.name;
@@ -264,17 +195,17 @@ function TargetSteps({ run, steps, outside, ended, open, onOpen }: { run: RunDet
   );
 }
 
-/** Stages in position order, each opening to its processes; or the flat list (ui-spec §4.4 note). */
-function StagesOrProcesses({
+/** The Summary's stages table with the chosen step's or job's panel, and the notes above it (a
+ * stall, a checkpoint, a launch note). A module run, and a run that ended before any task, have no
+ * table: the notes stay. */
+function SummaryStages({
   run,
   stages,
   processes,
   selected,
   onSelect,
   job,
-  picked,
-  onList,
-  onTasks,
+  onClose,
   onTasksOf,
   onOpen,
   unread,
@@ -291,10 +222,7 @@ function StagesOrProcesses({
   onSelect: (process: string) => void;
   /** The job open at the right (`&t=`): it takes the process panel's place. */
   job: { task: Task; attempt?: number } | null;
-  /** A process was chosen (`?p=`): on the phone it replaces the cards, with a way back (`onList`). */
-  picked: boolean;
-  onList: () => void;
-  onTasks: () => void;
+  onClose: () => void;
   /** The Tasks tab on one process, every state. */
   onTasksOf: (process: string) => void;
   onOpen: (d: Detail) => void;
@@ -302,7 +230,6 @@ function StagesOrProcesses({
   const phone = usePhone();
   const ended = isTerminal(run.state);
   const w = words(run.workflow.engine);
-  const engine = engineName(run.workflow.engine);
   const open = run.summary.open_checkpoints ?? [];
   const updates = run.summary.dag_updates ?? 0;
   // a target run lists what it runs; the rules it does not need are listed apart (ui-spec §4.15)
@@ -320,8 +247,7 @@ function StagesOrProcesses({
           {`Memory floor: ${n}`}
         </p>
       ))}
-      {/* a target run's note is the line under the card's title */}
-      {run.stages_note && !(run.target && !stages.length) && (
+      {run.stages_note && (
         <p role="note" className="sp-muted">
           {run.stages_note}
         </p>
@@ -344,186 +270,57 @@ function StagesOrProcesses({
       )}
     </>
   );
-  const legend = (
-    <p className="sp-legend">
-      Failed: a {w.unit} failed on its last attempt. Running: at least one {w.unit} is running. Queued: none is
-      running and some wait in the scheduler. Pending: more {w.units} are to come, even when some are done. Succeeded:
-      every {w.unit} succeeded or was reused. Stopped: the run ended before it finished.{" "}
-      {run.workflow.engine === "snakemake"
-        ? `Waiting for checkpoint: its jobs may appear once the checkpoint ends. Up to date: its outputs already exist. ${
-            run.target
-              ? "Outside the target: the rule is not needed to make the target."
-              : "Not needed in this run: the targets or an input function left it out."
-          } "at least": a checkpoint is open and more jobs may come.`
-        : "No task (condition or empty input): a when: condition was false, or its input was empty. Processes the script does not call in this run are not listed."}
-    </p>
-  );
-  // the long legend waits behind its button (inbox #161)
-  const legendBox = (
-    <>
-    {run.not_recorded && run.not_recorded.length > 0 && (
-      <Disclosure label="What this run did not record">
-        <ul className="sp-legend">
-          {run.not_recorded.map((g) => (
-            <li key={g.item}>{`${NOT_RECORDED[g.item] ?? g.item}: ${g.reason}`}</li>
-          ))}
-        </ul>
-      </Disclosure>
-    )}
-    <Disclosure label="What the states mean">
-      {stages.length > 0 && (
-        <p className="sp-legend">
-          Stages are in order, each with its {w.groups} in the order {engine} first reported them. A stage declared in{" "}
-          <span className="sp-mono">spectio.yml</span> shows Declared; a detected one shows Detected and is for display only.{" "}
-          {stagesBasis(run.stages_basis, w.groups)}
-        </p>
-      )}
-      {legend}
-    </Disclosure>
-    </>
-  );
-  // Run C: the list at the left, the chosen process at the right (a desktop; the phone keeps its cards)
-  const focus = selectedProcess(processes, selected);
+  const focus = processes.find((p) => p.process === selected);
   // back from a job, the process panel takes the focus the job's panel had
   const hadJob = useRef(false);
   const fromJob = hadJob.current && !job;
   hadJob.current = !!job;
-  const detail = job ? (
-    <JobPanel
+  const detail = job
+    ? {
+        name: job.task.process,
+        panel: (
+          <JobPanel run={run} stages={stages} processes={processes} task={job.task} attempt={job.attempt} onProcess={(process) => onOpen({ kind: "process", name: process })} />
+        ),
+      }
+    : focus
+      ? {
+          name: focus.process,
+          panel: (
+            <ProcessFocus
+              key={focus.process}
+              run={run}
+              p={focus}
+              ended={ended}
+              open={open}
+              w={w}
+              focusOnMount={fromJob}
+              onOpenTask={(task) => onOpen({ kind: "task", task })}
+              onTasks={() => onTasksOf(focus.process)}
+            />
+          ),
+        }
+      : null;
+  const none =
+    run.target?.kind === "module" || (ended && run.summary.tasks.total === 0 && processes.every((p) => !total(p.counts) && p.status !== "up_to_date"));
+  if (none && !detail && !unread) return note;
+  const oneRule = !!run.target && run.target.kind !== "module";
+  // without stages the phone's rows would repeat the chain: the chain alone, its names opening the rules
+  const chainOnly = phone && stages.length < 2 && oneRule && listed.length > 0;
+  return (
+    <StageTable
       run={run}
       stages={stages}
-      processes={processes}
-      task={job.task}
-      attempt={job.attempt}
-      onProcess={(process) => onOpen({ kind: "process", name: process })}
+      processes={listed}
+      selected={focus?.process}
+      onSelect={onSelect}
+      detail={detail}
+      onClose={onClose}
+      notes={note}
+      chain={oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} onOpen={chainOnly ? onOpen : undefined} />}
+      chainOnly={chainOnly}
+      unread={unread}
+      onRetry={onRetry}
     />
-  ) : focus ? (
-    <ProcessFocus
-      key={focus.process}
-      run={run}
-      p={focus}
-      ended={ended}
-      open={open}
-      w={w}
-      focusOnMount={fromJob}
-      onOpenTask={(task) => onOpen({ kind: "task", task })}
-      onTasks={() => onTasksOf(focus.process)}
-    />
-  ) : null;
-  // the phone has no side by side: a chosen process or a job replaces the cards, with a way back
-  const master = (list: ReactNode) =>
-    !detail || (phone && !job && !picked) ? (
-      list
-    ) : phone ? (
-      <>
-        <button type="button" className="sp-link-button sp-logs-back" onClick={onList}>
-          <Icon name="chevronLeft" /> All {w.groups}
-        </button>
-        {detail}
-      </>
-    ) : (
-      <div className="sp-master">
-        <div className="sp-master-list">{list}</div>
-        {detail}
-      </div>
-    );
-  const pick = { selected: focus?.process, onSelect };
-  const oneRule = !!run.target && run.target.kind !== "module";
-  // without stages the phone's cards would repeat the chain: the chain alone, its names opening the rules
-  const chainOnly = phone && !stages.length && oneRule && listed.length > 0;
-  const chain = oneRule && listed.length > 0 && <TargetSteps run={run} steps={listed} outside={outside} ended={ended} open={open} onOpen={chainOnly ? onOpen : undefined} />;
-  if (unread || !stages.length) {
-    return (
-      <FoldSection
-        id="processes"
-        screen="run"
-        icon="list"
-        title={w.Groups}
-        summary={unread ? undefined : plural(processes.length, w.group, w.groups)}
-        sub={run.target ? (run.stages_note ?? undefined) : undefined}
-        card
-      >
-        {unread ? (
-          unread.error ? (
-            <ErrorPanel onRetry={onRetry}>
-              The {w.groups} could not be loaded: {unread.error}
-            </ErrorPanel>
-          ) : (
-            <SkeletonRows label={`Loading the ${w.groups}…`} />
-          )
-        ) : oneRule && !processes.length ? (
-          <>
-            {note}
-            <EmptyState icon={<EngineMark engine={run.workflow.engine} size={28} />}>
-              No {w.unit} started.{!ended && ` The steps appear once ${engine} plans the ${w.units}.`}
-            </EmptyState>
-          </>
-        ) : (
-          <>
-            {note}
-            {!run.target && <p className="sp-muted">No stages for this pipeline: {w.groups} as the engine reports them.</p>}
-            {chain}
-            {master(chainOnly ? null : <ProcessTable processes={listed} ended={ended} open={open} label={w.Groups} w={w} onOpen={onOpen} {...pick} />)}
-            {legendBox}
-          </>
-        )}
-      </FoldSection>
-    );
-  }
-  const loose = processes.filter((p) => !stages.some((s) => s.id === p.stage_id));
-  const running = stages.filter((s) => s.state === "running").length;
-  return (
-    <FoldSection id="stages" screen="run" icon="layers" title="Stages" summary={`${plural(stages.length, "stage", "stages")} · ${running} running`} card>
-      {note}
-      {chain}
-      {master(
-      <div className="sp-stage-list">
-      <p className="sp-intro">
-        <button type="button" className="sp-link-button" onClick={onTasks}>
-          All {w.units} <Icon name="arrowRight" />
-        </button>
-      </p>
-      {stages.map((stage) => {
-        const all = total(stage.task_counts);
-        const done = sum(stage.task_counts, "succeeded", "cached", "stored");
-        const mine = processes.filter((p) => p.stage_id === stage.id);
-        const word = stageWord(stage, ended);
-        return (
-          <details key={stage.id} className="sp-stage" open={stage.state === "running" || mine.some((p) => p.process === focus?.process)}>
-            <summary>
-              <span className="sp-stage-n">{stage.position}</span>
-              <span className="sp-stage-name">
-                <strong title={stageName(stage).full}>{stageName(stage).short}</strong>{" "}
-                <span className="sp-chip">{stage.source === "declared" ? "Declared" : "Detected"}</span>
-                <span className="sp-muted">{plural(mine.length, w.group, w.groups)}</span>
-              </span>
-              <Word state={word} word={word} />
-              <Progress bar done={done} total={all} />
-              <span className="sp-chev">
-                <Icon name="chevronDown" />
-              </span>
-            </summary>
-            <ProcessTable processes={mine} ended={ended} open={open} label={`${w.Groups} of ${stage.name ?? stage.id}`} w={w} onOpen={onOpen} {...pick} />
-          </details>
-        );
-      })}
-      {loose.length > 0 && (
-        <details className="sp-stage">
-          <summary>
-            <span className="sp-stage-name">
-              <strong>Not in a stage</strong>
-            </span>
-            <span className="sp-chev">
-              <Icon name="chevronDown" />
-            </span>
-          </summary>
-          <ProcessTable processes={loose} ended={ended} open={open} label={`${w.Groups} not in a stage`} w={w} onOpen={onOpen} {...pick} />
-        </details>
-      )}
-      </div>
-      )}
-      {legendBox}
-    </FoldSection>
   );
 }
 // What may go into the copied commands: a host name, a tmux session name, a local head's
@@ -555,18 +352,18 @@ function HeadByHand({ run, server }: { run: RunDetail; server: ServerVersion | n
   );
 }
 
-/** The last lines of a log, read when the section opens and again on each frame of an active run. */
-function LogTail({ id, source, ended, onAll, openerRef }: { id: string; source: LogSource; ended: boolean; onAll: (s: LogSource) => void; openerRef: Ref<HTMLButtonElement> }) {
+/** The last lines of a live run's log, read when the section opens and again on each frame. */
+function LogTail({ id, source, onAll, openerRef }: { id: string; source: LogSource; onAll: (s: LogSource) => void; openerRef: Ref<HTMLButtonElement> }) {
   const [text, setText] = useState<string | null>(null);
   const [frames, setFrames] = useState(0); // read again on each frame while the run is active (FU-P3-80)
-  useFrames(() => setFrames((n) => n + 1), id, !ended);
+  useFrames(() => setFrames((n) => n + 1), id, true);
   useEffect(() => {
     const controller = new AbortController();
     getLog(id, source, controller.signal)
-      .then((t) => setText(t.trimEnd().split("\n").slice(-6).join("\n") || (ended ? "Empty." : "Empty so far.")))
+      .then((t) => setText(t.trimEnd().split("\n").slice(-6).join("\n") || "Empty so far."))
       .catch((e: ApiError) => controller.signal.aborted || setText(e.status === 404 ? "Not written yet." : `Could not read it: ${e.message}`));
     return () => controller.abort();
-  }, [id, source, ended, frames]);
+  }, [id, source, frames]);
   const label = LOGS.find((l) => l.source === source)!.label;
   return (
     <>
@@ -581,62 +378,22 @@ function LogTail({ id, source, ended, onAll, openerRef }: { id: string; source: 
   );
 }
 
-function ParamsList({ run }: { run: RunDetail }) {
-  const used = run.params_resolved?.values;
-  // with the values used recorded, the aside lists those the launch changed; the tab has them all
-  const entries: [string, unknown][] = used ? leaves(run.params).map(([path]) => [path.join("."), valueAt(used, path)]) : Object.entries(run.params);
-  if (!entries.length) return <p className="sp-muted">{used ? "Nothing was changed at launch." : "No parameters were set at launch."}</p>;
+/** Under the table: the head by hand, the engine log of a live run, the results of a run with no
+ * Results tab, and the facts, folded unless no task ran. */
+function SummaryRest({ run, server, onLogs, logOpener, resultsTab }: { run: RunDetail; server: ServerVersion | null; onLogs: (s: LogSource) => void; logOpener: Ref<HTMLButtonElement>; resultsTab: boolean }) {
+  const ended = isTerminal(run.state);
+  const early = ended && run.summary.tasks.total === 0;
   return (
-    <dl className="sp-params">
-      {entries.map(([key, value]) => (
-        <div key={key}>
-          <dt className="sp-mono">{key}</dt>
-          <dd>{value === MASKED ? "*** masked" : typeof value === "string" ? value : JSON.stringify(value)}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** The Summary's aside (LiteRunDetail, LiteRunFailed; UX-PAR-23): the parts the 0.0.1 API serves.
- * Results and reports come with P1 Task 31. */
-function SummaryAside({ run, server, onLogs, logOpener, resultsTab }: { run: RunDetail; server: ServerVersion | null; onLogs: (s: LogSource) => void; logOpener: Ref<HTMLButtonElement>; resultsTab: boolean }) {
-  const head = run.head;
-  const errs = run.state === "failed" && run.head_logs.includes("head-err"); // FU-P3-124
-  return (
-    <aside className="sp-aside" aria-label="About this run">
-      {head?.alive && head.session && run.origin !== "cli-observed" && <HeadByHand run={run} server={server} />}
-      <FoldSection
-        id={errs ? "head-err" : "engine-log"}
-        screen="run"
-        icon="file"
-        title={errs ? "Head errors · last lines" : "Engine log · last lines"}
-        card
-      >
-        <LogTail id={run.id} source={errs ? "head-err" : "engine"} ended={isTerminal(run.state)} onAll={onLogs} openerRef={logOpener} />
-      </FoldSection>
-      {head && !head.alive && run.origin !== "cli-observed" && (
-        <FoldSection
-          id="head-ended"
-          screen="run"
-          icon="power"
-          title="The head has ended"
-          summary={head.exit_code != null ? `exit ${head.exit_code}` : undefined}
-          defaultOpen={false}
-          card
-        >
-          <p className="sp-muted">
-            The engine's head on {head.node} has ended
-            {head.exit_code != null ? ` with exit code ${head.exit_code}` : ""}. Its output and errors stay in Logs.
-          </p>
+    <>
+      {run.head?.alive && run.head.session && run.origin !== "cli-observed" && <HeadByHand run={run} server={server} />}
+      {!ended && (
+        <FoldSection id="engine-log" screen="run" icon="file" title="Engine log · last lines" card>
+          <LogTail id={run.id} source="engine" onAll={onLogs} openerRef={logOpener} />
         </FoldSection>
       )}
-      {run.origin !== "cli-observed" && !resultsTab && <ResultsSection run={run} />}
-      {/* folded at every visit: the one-line summary says how many were set, the fold shows them */}
-      <FoldSection id="params" icon="sliders" title="Parameters" summary={paramCount(run)} defaultOpen={false} card>
-        <ParamsList run={run} />
-      </FoldSection>
-    </aside>
+      {run.origin !== "cli-observed" && !resultsTab && !early && <ResultsSection run={run} />}
+      <RunFacts run={run} server={server} open={early} />
+    </>
   );
 }
 
@@ -1120,8 +877,8 @@ function RunTab({ value, icon, label, meta }: { value: Tab; icon: IconName; labe
   );
 }
 
-/** The run detail (ui-spec §4.4, 0.0.1): the shared header with Cancel, the facts and counts, then
- * Summary (why it failed, stages or processes, and the aside), Tasks, Parameters and Logs;
+/** The run detail (ui-spec §4.4, 0.0.1): the shared header with Cancel and the counts, then
+ * Summary (why it failed, the stages table, the facts), Tasks, Parameters and Logs;
  * refetched on each stream frame for the run until it ends. */
 export function RunDetailPage({ id }: { id: string }) {
   const valid = RUN_ID.test(id);
@@ -1138,16 +895,15 @@ export function RunDetailPage({ id }: { id: string }) {
   const search = runSearch(useSearch({ from: "/runs/$id" }));
   const navigate = useNavigate({ from: "/runs/$id" });
   const graphOn = useFeatures().includes(GRAPH_VIEW);
-  // a finished run has a Results tab, first, and opens on it unless the URL names a tab or a job
+  // a finished run has a Results tab, next to the Summary
   const resultsTab = run?.state === "succeeded" && run.origin !== "cli-observed";
   const { central } = useWho();
   // a job in the URL (?t=, or &task=&attempt= from a Preview) is open in the Summary's right panel
   const { task: legacyTask, attempt: openAttempt } = search;
   const jobId = search.t ?? legacyTask;
   const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "history" && !central) || (search.tab === "results" && !resultsTab);
-  // a module run publishes no results: what ran comes first (ui-spec §4.15)
-  const noResults = run?.target?.kind === "module" && !run.results_dir;
-  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab && !jobId && !noResults ? "results" : "summary");
+  // the Summary is the first tab and the one a run opens on (Thomas, 2027-01-02)
+  const tab: Tab = hidden ? "summary" : (search.tab ?? "summary");
   const logSource = search.source ?? "engine";
   // the last log source shown, so Logs reopens on it after another tab (also after Back or Forward)
   const lastSource = useRef(logSource);
@@ -1288,7 +1044,6 @@ export function RunDetailPage({ id }: { id: string }) {
     <div className="sp-runs sp-run-c">
       <RunHeader
         run={run}
-        stages={stages}
         processes={processes}
         server={server}
         titleRef={title}
@@ -1297,7 +1052,6 @@ export function RunDetailPage({ id }: { id: string }) {
         cancelError={cancelError}
         onChip={showTasks}
         onRun={setRun}
-        summaryTab={tab === "summary"}
       />
       {jobLost && <p role="status">This {w.unit} could not be reopened.</p>}
       <CancelDialog run={run} server={server} opened={asking} onClose={() => setAsking(false)} onConfirm={confirm} />
@@ -1307,8 +1061,8 @@ export function RunDetailPage({ id }: { id: string }) {
         {/* the tabs' own strip, apart from the header: it sticks under the top bar (run-c.css) */}
         <div className="sp-run-tabs-bar">
           <Tabs.List>
-            {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
             <RunTab value="summary" icon="pulse" label="Summary" meta={unread ? w.Groups : plural(processes.length, w.group, w.groups)} />
+            {resultsTab && <RunTab value="results" icon="folder" label="Results" meta="Files and reports" />}
             <RunTab
               value="tasks"
               icon="list"
@@ -1328,41 +1082,38 @@ export function RunDetailPage({ id }: { id: string }) {
           </Tabs.Panel>
         )}
         <Tabs.Panel value="summary" pt="md">
-          <div className="sp-detail-grid">
-            <div className="sp-runs">
-              {run.gate && <GateNotice gate={run.gate} />}
-              {run.state === "failed" && (
-                <FailureBanner
-                  run={run}
-                  processes={processes}
-                  server={server}
-                  resume={run.origin !== "cli-observed" ? <ResumeAction run={run} server={server} /> : null}
-                  onTasks={() => showTasks("Failed")}
-                  onLogs={() => showLogs("engine")}
-                  onOpen={openDetail}
-                />
-              )}
-              {run.target && <StepSpec run={run} onOpenTask={(task) => openDetail({ kind: "task", task })} />}
-              <StagesOrProcesses
+          <div className="sp-runs">
+            {run.gate && <GateNotice gate={run.gate} />}
+            {run.state === "failed" && (
+              <FailureBanner
                 run={run}
-                stages={stages}
                 processes={processes}
-                unread={unread}
-                onRetry={() => {
-                  setUnread({ error: null });
-                  load();
-                }}
-                selected={search.p ?? openJob?.task.process ?? (run.state === "failed" ? failureCulprit(run)?.process : undefined)}
-                onSelect={(p) => navigate({ search: (prev) => runSearch({ ...prev, p, t: undefined, task: undefined, attempt: undefined }), replace: true, resetScroll: false })}
-                job={openJob}
-                picked={search.p !== undefined || !!openJob}
-                onList={() => navigate({ search: runSearch({ tab: "summary" }), resetScroll: false })}
-                onTasks={() => go("tasks")}
-                onTasksOf={showProcess}
+                server={server}
+                resume={run.origin === "cli-observed" ? null : !canResume(run) ? <ResumeRefused run={run} server={server} /> : run.summary.tasks.total === 0 ? <ResumeAction run={run} server={server} /> : null}
+                onTasks={() => showTasks("Failed")}
+                onLogs={() => showLogs("engine")}
+                onParams={() => go("parameters")}
                 onOpen={openDetail}
               />
-            </div>
-            <SummaryAside run={run} server={server} onLogs={showLogs} logOpener={logOpener} resultsTab={resultsTab} />
+            )}
+            {run.target && <StepSpec run={run} onOpenTask={(task) => openDetail({ kind: "task", task })} />}
+            <SummaryStages
+              run={run}
+              stages={stages}
+              processes={processes}
+              unread={unread}
+              onRetry={() => {
+                setUnread({ error: null });
+                load();
+              }}
+              selected={search.p ?? openJob?.task.process}
+              onSelect={(p) => navigate({ search: (prev) => runSearch({ ...prev, p, t: undefined, task: undefined, attempt: undefined }), replace: true, resetScroll: false })}
+              job={openJob}
+              onClose={() => navigate({ search: runSearch({ tab: "summary" }), resetScroll: false })}
+              onTasksOf={showProcess}
+              onOpen={openDetail}
+            />
+            <SummaryRest run={run} server={server} onLogs={showLogs} logOpener={logOpener} resultsTab={resultsTab} />
           </div>
         </Tabs.Panel>
         <Tabs.Panel value="tasks" pt="md" ref={panels.tasks} tabIndex={-1}>

@@ -155,15 +155,36 @@ test("on the phone the primary sits in the pinned action bar, More actions stays
   expect(screen.getByRole("button", { name: "More actions" }).closest(".sp-run-bar")).toBeNull();
 });
 
-test("Run C: Facts are folded on every tab, Summary included, and open on a click", async () => {
+test("Facts are folded at the bottom of the Summary, open on a click, and are on no other tab", async () => {
   detail({ state: "succeeded", ...ENDED });
   app(`/runs/${ID}?tab=tasks`);
-  const facts = async () => within(await screen.findByRole("region", { name: "Facts" })).getByRole("button", { name: /^Facts/ });
-  expect(await facts()).toHaveAttribute("aria-expanded", "false");
+  await header();
+  expect(screen.queryByRole("region", { name: "Facts" })).toBeNull();
   await userEvent.click(screen.getByRole("tab", { name: "Summary" }));
-  expect(await facts()).toHaveAttribute("aria-expanded", "false");
-  await userEvent.click(await facts());
-  await waitFor(async () => expect(await facts()).toHaveAttribute("aria-expanded", "true"));
+  const facts = within(await screen.findByRole("region", { name: "Facts" })).getByRole("button", { name: /^Facts/ });
+  expect(facts).toHaveAttribute("aria-expanded", "false");
+  await userEvent.click(facts);
+  expect(facts).toHaveAttribute("aria-expanded", "true");
+});
+
+test("a run that failed before any task: no stages table, its message, Facts open, Copy to a new launch first and Resume kept", async () => {
+  detail({
+    state: "failed",
+    ...ENDED,
+    failure: { class: "input_check", message: "The file samplesheet.csv does not exist", task_id: null, attempt_n: null },
+    summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" },
+    task_counts: {},
+  });
+  app(`/runs/${ID}`);
+  const why = await screen.findByRole("region", { name: "Why it failed" });
+  expect(within(why).getByRole("heading", { level: 2 })).toHaveTextContent("The file samplesheet.csv does not exist");
+  expect(within(why).getByRole("button", { name: "See the parameters" })).toBeInTheDocument();
+  expect(within(why).getByRole("button", { name: "Resume" })).toBeInTheDocument();
+  expect(within(await header()).getByRole("link", { name: "Copy to a new launch" })).toBeInTheDocument();
+  expect(within(await header()).queryByRole("button", { name: "Resume" })).toBeNull();
+  expect(within(await screen.findByRole("region", { name: "Facts" })).getByRole("button", { name: /^Facts/ })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("region", { name: /^(Stages|Processes)$/ })).toBeNull();
 });
 
 test("#161: a failed run's Facts start collapsed, without their Failure row", async () => {
@@ -224,10 +245,10 @@ test("once the full header has scrolled away, a compact band sticks with the nam
 test("the Facts are label and value rows in their own grid, with no row for a fact that has no value yet", async () => {
   detail({ state: "queued", started_at: null, head: null });
   app(`/runs/${ID}`);
-  const head = await header();
-  const facts = within(head).getByRole("button", { name: /^Facts/ });
+  const region = await screen.findByRole("region", { name: "Facts" });
+  const facts = within(region).getByRole("button", { name: /^Facts/ });
   if (facts.getAttribute("aria-expanded") !== "true") await userEvent.click(facts);
-  const list = head.querySelector(".sp-run-facts") as HTMLElement;
+  const list = region.querySelector(".sp-run-facts") as HTMLElement;
   const terms = within(list).getAllByRole("term").map((t) => t.textContent);
   expect(terms).toEqual(expect.arrayContaining(["Pipeline", "Head"]));
   for (const empty of ["Started", "Ended", "Duration", "Head session", "Exit code"]) expect(terms).not.toContain(empty);
@@ -240,12 +261,12 @@ test("a started run with no task names the step its head is on", async () => {
   expect(within(await header()).getByText("Listing images")).toBeInTheDocument();
 });
 
-test("on the phone one line of figures sits over the segmented bar and its legend, with no figures strip", async () => {
+test("on the phone the incomplete run's bar has its done count and the other states under it", async () => {
   viewport(390);
   detail({ state: "failed", ...ENDED, summary: { tasks: { done: 29, total: 32, failed: 1, cached: 0 }, last_failure: null, stage_mode: "quarters" }, task_counts: { succeeded: 29, failed: 1, not_scheduled: 2 } });
   app(`/runs/${ID}`);
-  const line = (await screen.findByRole("list", { name: "Tasks by state" })).closest(".sp-stageprog")!;
-  expect(line.querySelector(".sp-run-progress")).toHaveTextContent("29 / 32 tasks · 1 failed");
-  expect(line.querySelector(".sp-run-progress")).not.toHaveTextContent("ended");
-  expect(screen.queryByRole("list", { name: "Key figures" })).toBeNull();
+  const line = (await screen.findByRole("list", { name: "Tasks by state" })).closest(".sp-run-progress")!;
+  expect(line).toHaveTextContent("29 / 32 tasks done");
+  expect(line).toHaveTextContent("1 failed");
+  expect(line).toHaveTextContent("2 not scheduled");
 });

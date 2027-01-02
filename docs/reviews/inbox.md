@@ -3591,9 +3591,18 @@ A Snakemake launch from the central server on the built-in `slurm` compute faile
 - **Choices made without asking** (standing rule of 2026-12-27): the filters are visible from the start; 50 runs per page; the Scope buttons became a filter like the others; the sentence that introduced the Stages card moved to "What the states mean".
 - **Left, each needs a choice or more work:**
     - notifications: hundreds unread on a busy server, with no reason and no grouping;
-    - runs that failed before their first task (291 of 877): most of their page is empty;
-    - a refused Resume is explained twice on a failed run;
     - a module's description and container image are not recorded, so "What ran" cannot show them;
     - small touch targets of the task filters on the phone.
-- **Recommendation:** the runs that failed before their first task first, then the notifications (grouped by day, each with its cause).
-- **State:** open (the five points above).
+- **Done since, with [#295](#295-runs-list-summary-and-graph-redone-thomas-2027-01-02):** the page of a run that failed before its first task, and the refused Resume, now explained once.
+- **Recommendation:** the notifications next (grouped by day, each with its cause).
+- **State:** open (the three points above).
+
+### #295 · Runs list, Summary and Graph redone (Thomas, 2027-01-02)
+
+- **Asked by Thomas:** the Runs page is not pretty or clear enough and its filters are scattered; the Summary is busy and its stages unclear, and it should be the first tab; the graph is too dense for many pipelines; the list forgets its filters, selection and place.
+- **Done on my recommendation** (rule of 2026-12-27, layouts included), each from a comparison board:
+    - Runs list: `Proposal-RunsList-A`, option A, one line of controls and one Filter sheet (B, a column of filters at the left, set aside: a second column beside the sidebar);
+    - Summary: `Proposal-Summary-A`, option A, one table of the stages on the run's time axis (B, a path of numbered stops, set aside: no time, and it scrolls past 8 stages);
+    - Graph: `Proposal-Graph-A`, option A, the stages, then the steps of one of them (B, a metro map, and C, a list with rails, set aside); the earlier zoomable map stays in the menu as "Free map";
+    - the list opens as it was left, and a run opens on its Summary.
+- **State:** open, for Thomas to look at the three pages and say if an option he prefers was set aside.

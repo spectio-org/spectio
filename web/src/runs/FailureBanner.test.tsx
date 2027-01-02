@@ -77,12 +77,13 @@ test("failed run: Why it failed shows SLURM state, requested and used memory, la
   failed();
   app(`/runs/${ID}`);
   const job = await card();
-  expect(within(job).getByText("OUT_OF_MEMORY")).toBeInTheDocument();
-  expect(fact(job, "Attempt")).toHaveTextContent("2");
+  const why = screen.getByRole("region", { name: "Why it failed" });
+  expect(within(why).getByRole("heading", { level: 2 })).toHaveTextContent("Tool error in ALIGN");
+  expect(within(why).getByText("OUT_OF_MEMORY")).toBeInTheDocument();
   expect(fact(job, "SLURM job")).toHaveTextContent("8812402");
-  expect(fact(job, "Exit code")).toHaveTextContent("137");
-  expect(fact(job, "Memory, asked · used")).toHaveTextContent("2.0 GB · 2.0 GB near limit");
-  expect(fact(job, "Time, limit · used")).toHaveTextContent("4 h · 1 h 12");
+  expect(fact(job, "Exit code")).toHaveTextContent("137, attempt 2");
+  expect(fact(job, "Memory")).toHaveTextContent("2.0 GB of 2.0 GB near limit");
+  expect(fact(job, "Time")).toHaveTextContent("1 h 12 min of 4 h");
   expect(within(job).getByText(FAILURE.message)).toBeInTheDocument();
   expect(within(job).getByText("SLURM state: from sacct · Reason: Step 0: OutOfMemory · used: from sacct")).toBeInTheDocument();
   const tail = within(job).getByLabelText("ALIGN (S00), last lines");
@@ -99,10 +100,10 @@ test("the run's message, also on the culprit's card, is shown once (CR-P3T32-04)
   expect(within(job).getByText(FAILURE.message)).toBeInTheDocument();
 });
 
-test("Show the job opens the job in the Summary's panel on its job log; the breadcrumb goes back", async () => {
+test("Open the task's log opens the job in the Summary's panel on its job log; the breadcrumb goes back", async () => {
   failed();
   app(`/runs/${ID}`);
-  await userEvent.click(within(await card()).getByRole("button", { name: "Show the job ALIGN (S00)" }));
+  await userEvent.click(within(await card()).getByRole("button", { name: "Open the log of ALIGN (S00)" }));
   const job = await screen.findByRole("region", { name: "ALIGN (S00), task" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(await within(job).findByText("oom")).toBeInTheDocument();
@@ -126,7 +127,7 @@ test("Snakemake: the state from the plugin's message, usage unavailable, Copy la
   });
   app(`/runs/${ID}`);
   const job = await card("bwa_mem (sample=WGS-07), attempt 2");
-  expect(fact(job, "Memory, asked · used")).toHaveTextContent("2.0 GB · —");
+  expect(fact(job, "Memory")).toHaveTextContent("2.0 GB asked");
   expect(
     within(job).getByText("SLURM state: from the Snakemake SLURM plugin's message · Reason: Step 0: OutOfMemory · used: SLURM accounting unavailable"),
   ).toBeInTheDocument();
@@ -151,12 +152,12 @@ test("the local executor: a process ID, no SLURM line, used from the Nextflow tr
   expect(within(job).getByText("used: from the Nextflow trace")).toBeInTheDocument();
 });
 
-test("more failures than shown: 'Showing 1 of 12 failed tasks', and the failed tasks are a click away", async () => {
+test("more failures than shown: '1 of 12 failed tasks', and the failed tasks are a click away", async () => {
   failed({ failures_total: 12 });
   app(`/runs/${ID}`);
   const why = await screen.findByRole("region", { name: "Why it failed" });
-  expect(await within(why).findByText("Showing 1 of 12 failed tasks.")).toBeInTheDocument();
-  expect(within(why).getByRole("button", { name: "Tasks, filtered to Failed" })).toBeInTheDocument();
+  expect(await within(why).findByText("1 of 12 failed tasks")).toBeInTheDocument();
+  expect(within(why).getByRole("button", { name: "See the 12 failed tasks" })).toBeInTheDocument();
 });
 
 test("on the phone the banner is one column of label and value rows", async () => {
@@ -165,7 +166,7 @@ test("on the phone the banner is one column of label and value rows", async () =
   app(`/runs/${ID}`);
   const job = await card();
   expect(fact(job, "Exit code")).toHaveTextContent("137");
-  expect(within(job).getByRole("button", { name: "Show the job ALIGN (S00)" })).toBeInTheDocument();
+  expect(within(job).getByRole("button", { name: "Open the log of ALIGN (S00)" })).toBeInTheDocument();
 });
 
 test("a killed Nextflow head is the engine's failure: its message is the title, the job it cut is context", async () => {
