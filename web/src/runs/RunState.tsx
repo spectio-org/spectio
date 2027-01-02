@@ -61,7 +61,7 @@ export function StateWord({ state }: { state: RunState }) {
  * header and the Tasks tab say it (#385). */
 export function failureText(run: Run): string {
   const failure = run.failure as { class?: unknown; message?: unknown } | null;
-  const message = typeof failure?.message === "string" ? failure.message.trim() : "";
+  const message = typeof failure?.message === "string" ? cause(failure.message) : "";
   const kind = typeof failure?.class === "string" ? classWord(failure.class) : "";
   const detail = message || (run.summary.tasks.failed > 0 ? `see the failed ${words(run.workflow.engine).units}` : "");
   return [kind, detail].filter(Boolean).join(" · ") || "failed";
@@ -83,6 +83,27 @@ function relativeTo(path: string, roots: readonly string[]): string {
   return p;
 }
 
+/** Snakemake's closing sentence: it says that a job failed, not why. */
+const NO_CAUSE = /^(WorkflowError:?\s*)?At least one job did not complete successfully\.?\s*$/;
+const LAST_LINES = " Its last lines:\n";
+const ERROR_LINE = /^(ERROR\b|Error\b|\[?(\w+\.)*\w*(Error|Exception)\b)/;
+
+/** The part of a message that says why: no colour code; nothing for a sentence that only says a job
+ * failed; of an engine's last lines, its error, never its banner or a warning. */
+function cause(message: string): string {
+  // eslint-disable-next-line no-control-regex
+  const text = message.replace(/\x1b\[[0-9;]*[A-Za-z]/g, "").trim();
+  if (NO_CAUSE.test(text)) return "";
+  const at = text.indexOf(LAST_LINES);
+  if (at < 0) return text;
+  const lines = text.slice(at + LAST_LINES.length).split("\n").map((l) => l.trim());
+  // a traceback ends on its error; an engine's own "ERROR ~" comes first
+  const found = lines.findIndex((l) => /^ERROR\b/.test(l));
+  const last = lines.map((l) => ERROR_LINE.test(l)).lastIndexOf(true);
+  const from = found >= 0 ? found : last;
+  return from >= 0 ? lines.slice(from).join("\n") : text.slice(0, at);
+}
+
 /** A failed run's message, short and actionable (inbox #161): the first meaningful line, its
  * absolute paths under the pipeline (or the run directory) made relative, a repeated
  * "File …, line N" trace collapsed to one "file:line", the whole capped at about 160 characters.
@@ -90,7 +111,7 @@ function relativeTo(path: string, roots: readonly string[]): string {
  * line 8: 'sample_sheet' File "…/common.smk", line 8, in <module>` reads
  * `KeyError 'sample_sheet' · workflow/rules/common.smk:8`. */
 export function shortFailure(message: string, pipelineRoot?: string | readonly string[] | null): string {
-  const text = (message ?? "").trim();
+  const text = cause(message ?? "");
   if (!text) return "";
   const roots = (Array.isArray(pipelineRoot) ? pipelineRoot : pipelineRoot ? [pipelineRoot] : []).filter(
     (r): r is string => typeof r === "string" && !!r,
@@ -237,11 +258,25 @@ export function TaskName({ task }: { task: Task }) {
 /** The last segment of a process name; the full name stays its accessible text (ui-spec §4.4). */
 export function ProcessName({ name }: { name: string }) {
   const last = lastSegment(name);
-  if (last === name) return <span className="sp-mono">{name}</span>;
+  if (last === name && last.length <= TAIL * 2) return <span className="sp-mono">{name}</span>;
   return (
-    <span className="sp-mono">
-      <span aria-hidden="true">{last}</span>
+    <span className="sp-mono sp-mid-box" title={name}>
+      <MidName text={last} />
       <span className="sp-sr">{name}</span>
+    </span>
+  );
+}
+
+const TAIL = 10;
+
+/** A long name on one line: when it does not fit, its middle is cut and its end stays, which is
+ * what tells `…DICTIONARY_UCSC` from `…DICTIONARY_NCBI`. Drawn only: the whole name is beside it. */
+function MidName({ text }: { text: string }) {
+  if (text.length <= TAIL * 2) return <span aria-hidden="true">{text}</span>;
+  return (
+    <span className="sp-mid" aria-hidden="true">
+      <span>{text.slice(0, -TAIL)}</span>
+      <span>{text.slice(-TAIL)}</span>
     </span>
   );
 }

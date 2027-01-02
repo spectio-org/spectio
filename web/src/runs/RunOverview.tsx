@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import type { Process, RunDetail, Stage } from "../api";
+import { BarTip, tallies } from "./BarTip";
 import { bytes, percent } from "./resources";
 import { SegBar } from "./RunVisuals";
-import { duration, isTerminal, sum, tone, words } from "./stateWord";
+import { duration, isTerminal, stageName, stageWord, sum, tone, words } from "./stateWord";
 
 // The run header's overview (direction A "Ops console", Redesign-A board): a stage progress bar
 // under the title, then a strip of compact cards. Only what the API serves: the stages, the
@@ -18,15 +19,21 @@ export function StageProgress({ run, stages, headline, legend }: { run: RunDetai
   return (
     <div className="sp-stageprog">
       <div className="sp-stageprog-line sp-run-progress">{headline}</div>
-      <SegBar counts={run.task_counts} lower={lower} size="lg" />
+      <BarTip title={`${words(run.workflow.engine).Units} by state`} lines={tallies(run.task_counts, run.summary.tasks.total)}>
+        <span className="sp-prog-bar">
+          <SegBar counts={run.task_counts} lower={lower} size="lg" of={run.summary.tasks.total} />
+        </span>
+      </BarTip>
       {legend}
       {stages.length > 0 && (
         <ol className="sp-stageprog-stages" aria-label="Stages">
           {stages.map((s) => (
-            <li key={s.id} data-tone={tone(s.state)} data-state={s.state}>
+            <li key={s.id} data-tone={tone(stageWord(s, isTerminal(run.state)))} data-state={s.state}>
               <span className="sp-stageprog-seg" aria-hidden="true" />
-              <span className="sp-stageprog-name">{s.name ?? `Stage ${s.position + 1}`}</span>
-              <span className="sp-sr"> · {s.state.replace(/_/g, " ")}</span>
+              <span className="sp-stageprog-name" title={stageName(s).full}>
+                {stageName(s).short}
+              </span>
+              <span className="sp-sr"> · {stageWord(s, isTerminal(run.state))}</span>
             </li>
           ))}
         </ol>

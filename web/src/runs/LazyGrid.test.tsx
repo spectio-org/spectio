@@ -21,7 +21,7 @@ test("CR-P3FU101A-07: a grid chunk that fails to load shows an inline error with
   expect(alert).toHaveTextContent("The table could not be loaded.");
   // the page around it is still there
   expect(screen.getByRole("heading", { level: 1, name: "Runs" })).toBeInTheDocument();
-  expect(screen.getByRole("searchbox", { name: "Filter by run name" })).toBeInTheDocument();
+  expect(screen.getByRole("searchbox", { name: "Search a run or a pipeline" })).toBeInTheDocument();
   chunk.fail = false;
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("grid", { name: "Runs" })).toBeInTheDocument();

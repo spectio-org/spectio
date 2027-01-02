@@ -9341,11 +9341,16 @@
               }
             ],
             "title": "Next"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
           "items",
-          "next"
+          "next",
+          "total"
         ],
         "title": "RunList",
         "type": "object"
@@ -9865,6 +9870,60 @@
           "host"
         ],
         "title": "RunnerRef",
+        "type": "object"
+      },
+      "RunsActivity": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/RunsDay"
+            },
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "RunsActivity",
+        "type": "object"
+      },
+      "RunsDay": {
+        "properties": {
+          "active": {
+            "default": 0,
+            "title": "Active",
+            "type": "integer"
+          },
+          "cancelled": {
+            "default": 0,
+            "title": "Cancelled",
+            "type": "integer"
+          },
+          "day": {
+            "title": "Day",
+            "type": "string"
+          },
+          "failed": {
+            "default": 0,
+            "title": "Failed",
+            "type": "integer"
+          },
+          "succeeded": {
+            "default": 0,
+            "title": "Succeeded",
+            "type": "integer"
+          },
+          "tasks_done": {
+            "default": 0,
+            "title": "Tasks Done",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day"
+        ],
+        "title": "RunsDay",
         "type": "object"
       },
       "RunsFolder": {
@@ -14892,7 +14951,7 @@
     },
     "/api/v1/runs": {
       "get": {
-        "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10); `external_ref=` the runs\nlinked to that record (\u00a77), or to any of that type (`labid:dataset`) or source (`labid`).",
+        "description": "Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;\n`sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of\none module or one rule only, `none` whole-pipeline runs (\u00a75.10); `external_ref=` the runs\nlinked to that record (\u00a77), or to any of that type (`labid:dataset`) or source (`labid`).\n`offset=` opens a page by its number, `cursor=` follows the last one; `total` counts every\nrun the filters keep.",
         "operationId": "list_runs_api_v1_runs_get",
         "parameters": [
           {
@@ -14910,23 +14969,6 @@
                 }
               ],
               "title": "State"
-            }
-          },
-          {
-            "in": "query",
-            "name": "q",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maxLength": 200,
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Q"
             }
           },
           {
@@ -14949,26 +14991,6 @@
               ],
               "title": "Sort",
               "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "target",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "any",
-                    "none"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Target"
             }
           },
           {
@@ -15015,6 +15037,174 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1000000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Offset"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "any",
+                    "none",
+                    "module",
+                    "rule"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "engine",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nextflow",
+                    "snakemake"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Engine"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nf-core",
+                    "snakemake-workflows",
+                    "module-registry",
+                    "git",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow"
+            }
+          },
+          {
+            "in": "query",
+            "name": "failure",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Failure"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
             }
           }
         ],
@@ -16440,6 +16630,59 @@
         "summary": "Relaunch"
       }
     },
+    "/api/v1/runs:activity": {
+      "get": {
+        "description": "Home's Activity: every run created since `since`, by the day of its creation at\n`utc_offset` minutes from UTC, with the tasks done. At most 92 days back.",
+        "operationId": "runs_activity_api_v1_runs_activity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": true,
+            "schema": {
+              "format": "date-time",
+              "title": "Since",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "utc_offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 840,
+              "minimum": -840,
+              "title": "Utc Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunsActivity"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Runs Activity"
+      }
+    },
     "/api/v1/runs:delete": {
       "post": {
         "operationId": "delete_runs_api_v1_runs_delete_post",
@@ -16482,7 +16725,7 @@
     },
     "/api/v1/runs:summary": {
       "get": {
-        "description": "Counts by state over all the runs, with no time window (0.0.1: no `since`, `project`).",
+        "description": "Counts over the runs the filters keep, by state or by one of the filters' own values\n(the choices of the Runs list). No filter: every run.",
         "operationId": "runs_summary_api_v1_runs_summary_get",
         "parameters": [
           {
@@ -16490,10 +16733,167 @@
             "name": "group_by",
             "required": false,
             "schema": {
-              "const": "state",
               "default": "state",
+              "enum": [
+                "state",
+                "engine",
+                "source",
+                "workflow",
+                "target",
+                "failure"
+              ],
               "title": "Group By",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "any",
+                    "none",
+                    "module",
+                    "rule"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target"
+            }
+          },
+          {
+            "in": "query",
+            "name": "engine",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nextflow",
+                    "snakemake"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Engine"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "nf-core",
+                    "snakemake-workflows",
+                    "module-registry",
+                    "git",
+                    "local"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workflow",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workflow"
+            }
+          },
+          {
+            "in": "query",
+            "name": "failure",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Failure"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
             }
           }
         ],

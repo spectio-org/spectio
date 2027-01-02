@@ -158,16 +158,16 @@ test("the stages note says why declared stages were not applied, (P1 Task 27)", 
   expect(screen.getByText(/No stages for this pipeline/)).toBeInTheDocument();
 });
 
-test("one line says what an ended run does not record, and why", async () => {
+test("what an ended run does not record, and why, waits behind its button", async () => {
   const not_recorded = [
     { item: "commit", reason: "no clean Git checkout at launch" },
     { item: "graph", reason: "the engine sent none" },
   ];
   detail({}, { [URL_]: { ...DETAIL, ...run(), not_recorded } });
   app(`/runs/${ID}`);
-  expect(await screen.findByRole("note")).toHaveTextContent(
-    "Not recorded: Git commit (no clean Git checkout at launch); graph (the engine sent none)",
-  );
+  await userEvent.click(await screen.findByRole("button", { name: "What this run did not record" }));
+  expect(screen.getByText("Git commit: no clean Git checkout at launch")).toBeInTheDocument();
+  expect(screen.getByText("graph: the engine sent none")).toBeInTheDocument();
 });
 
 test("the stages note over detected stages", async () => {
@@ -187,7 +187,8 @@ test("the Stages card says what detected stages were grouped by (ui-spec §5.1.1
     [`${URL_}/stages`]: { items: [{ id: "detected:1", position: 1, name: "QC", source: "detected", state: "running", task_counts: {} }] },
   });
   app(`/runs/${ID}`);
-  expect(await screen.findByText(/Detected from rule files, shared name prefixes\./)).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole("button", { name: "What the states mean" }));
+  expect(screen.getByText(/Detected from rule files, shared name prefixes\./)).toBeInTheDocument();
 });
 
 test("a note says what the SLURM memory floor raised at launch (api §5.7)", async () => {
@@ -212,8 +213,27 @@ test("a stalled run says its SLURM jobs are gone from squeue and sacct (FU-P3-12
   expect(note).toHaveAttribute("role", "status");
 });
 
+test("a failed run with no failed task opens its tasks on All, not on an empty list", async () => {
+  detail({ state: "failed", ended_at: "2026-10-31T08:00:00+00:00", summary: { ...run().summary, tasks: { done: 24, total: 32, failed: 0, cached: 0 } } });
+  app(`/runs/${ID}`);
+  await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
+  expect(screen.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a module run without results opens on what ran: its inputs, what it asked for and its command", async () => {
+  const target = { kind: "module", name: "nf-core/fastqc", version: "0.0.0-6d1763b", hash: null, source: "registry", path: null, flag: null, more: 0, checksum_changed: null };
+  detail({}, { [URL_]: { ...DETAIL, ...run({ state: "succeeded", ended_at: "2026-10-31T08:00:00+00:00" }), target, results_dir: null, params: { meta: { id: "test" }, reads: "/data/a.fq.gz" }, command: { argv: ["nextflow"], text: "nextflow module run nf-core/fastqc" } } });
+  app(`/runs/${ID}`);
+  const card = await screen.findByRole("region", { name: /What ran/ });
+  const inputs = within(card).getByRole("list", { name: "Inputs given" });
+  expect(within(inputs).getAllByRole("listitem").map((li) => li.textContent)).toEqual([expect.stringContaining("meta.idtest"), expect.stringContaining("reads/data/a.fq.gz")]);
+  expect(within(card).getByText("nextflow module run nf-core/fastqc")).toBeInTheDocument();
+  expect(await within(card).findByRole("button", { name: /^Script, log and files of/ })).toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "Summary" })).toHaveAttribute("aria-selected", "true");
+});
+
 test("on a failed run the tasks filter starts at failed", async () => {
-  const mock = detail({ state: "failed", ended_at: "2026-10-31T08:00:00+00:00" });
+  const mock = detail({ state: "failed", ended_at: "2026-10-31T08:00:00+00:00", summary: { ...run().summary, tasks: { done: 24, total: 32, failed: 1, cached: 0 } } });
   app(`/runs/${ID}`);
   await userEvent.click(await screen.findByRole("tab", { name: "Tasks" }));
   expect(screen.getByRole("button", { name: /^Failed/ })).toHaveAttribute("aria-pressed", "true");

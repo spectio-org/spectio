@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { type Run, listProcesses } from "../api";
 import { Icon } from "../icons";
+import { BarTip, tallies } from "../runs/BarTip";
 import { Pipeline, ProcessName, RunLink, StateWord, progressText, runName } from "../runs/RunState";
 import { SegBar, SegLegend } from "../runs/RunVisuals";
 import { duration, plural, tone, words } from "../runs/stateWord";
@@ -70,7 +71,11 @@ function RunningRow({ run, now }: { run: Run; now: Date }) {
         </span>
       </span>
       <span className="sp-home-run-prog">
-        <SegBar counts={run.task_counts} lower={t.lower_bound} size="lg" />
+        <BarTip title={`${words(run.workflow.engine).Units} of ${name}`} lines={tallies(run.task_counts, t.total)}>
+          <span className="sp-prog-bar">
+            <SegBar counts={run.task_counts} lower={t.lower_bound} size="lg" of={t.total} />
+          </span>
+        </BarTip>
         <span className="sp-home-run-legend">
           <strong>
             {progressText(t.done, t.total, t.lower_bound)} {units}

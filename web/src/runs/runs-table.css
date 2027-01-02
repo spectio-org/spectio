@@ -39,14 +39,58 @@
   border-radius: var(--mantine-radius-xl);
   --sc-radius: var(--mantine-radius-xl);
 }
-/* the column and density menu ends the first line; the Scope buttons, when shown, take the next */
+/* the column and density menu ends the first line; the filters, when shown, take the next */
 .sp-runs-ptop > .mantine-ActionIcon-root {
   margin-left: auto;
 }
-.sp-runs-ptop > .sp-scope-seg {
-  order: 1;
-  flex: 0 0 auto;
-  margin-right: 100%;
+.sp-runs-ptop > .sp-runs-filters {
+  flex: 1 0 100%;
+}
+.sp-runs-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-runs-filters > * {
+  flex: 0 1 10rem;
+}
+.sp-runs-filters > .sp-runs-filter-wide {
+  flex-basis: 14rem;
+}
+.sp-runs-filters > .mantine-Button-root {
+  flex: none;
+}
+.sp-runs-pager,
+.sp-runs-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-runs-size {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+/* the succeeded and failed tasks under the bar */
+.sp-tallies {
+  display: flex;
+  gap: var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.sp-tallies > span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  color: var(--sp-text-secondary);
+}
+.sp-tallies > [data-seg="succeeded"] > svg {
+  color: var(--sp-state-succeeded);
+}
+.sp-tallies > [data-seg="failed"] {
+  color: var(--sp-state-failed);
+  font-weight: 600;
 }
 .sp-runs-rows[data-stale] {
   opacity: 0.55;
@@ -160,27 +204,20 @@
 .sp-runs-panel .sp-grid-runs .ag-header-row-floating-filter {
   background: var(--sp-surface-raised);
 }
-.sp-runs-panel .sp-grid-runs .ag-floating-filter {
-  padding-inline: var(--sp-cell-px);
-}
-.sp-runs-panel .sp-grid-runs .ag-floating-filter-body {
-  width: 100%;
-}
-
 /* Compact rows: one line a cell; the state's line and the ID are left to the roomier density */
 .sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-two, .sp-what-ran) {
   flex-direction: row;
   align-items: center;
   gap: var(--mantine-spacing-sm);
 }
-.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-state-line, .sp-id) {
+.sp-runs-list[data-density="compact"] .sp-grid-runs :is(.sp-state-line, .sp-id, .sp-prog-note, .sp-done + .sp-tallies) {
   display: none;
 }
 .sp-runs-list[data-density="compact"] .sp-grid-runs .sp-prog-cell {
   flex-direction: row;
   align-items: center;
 }
-.sp-runs-list[data-density="compact"] .sp-grid-runs .sp-prog-cell .sp-bar {
+.sp-runs-list[data-density="compact"] .sp-grid-runs .sp-prog-cell .sp-prog-bar {
   width: 3rem;
   flex: none;
 }
@@ -217,16 +254,11 @@
     flex-direction: column;
     gap: var(--mantine-spacing-lg);
   }
-  .sp-runs-sheet .sp-scope-seg {
-    flex: none;
-    mask-image: none;
+  .sp-runs-sheet .sp-runs-filters > * {
+    flex: 1 0 100%;
   }
-  .sp-runs-sheet .sp-scope-seg .mantine-SegmentedControl-label {
-    display: flex;
-    justify-content: center;
-    min-height: 44px;
-  }
-  .sp-runs-sheet select {
+  .sp-runs-sheet :is(select, input),
+  .sp-runs-foot select {
     height: 44px;
   }
   .sp-runs-sheet .mantine-Drawer-close {

@@ -306,7 +306,7 @@ export function RunHeader({ run, stages, processes, server, titleRef, canCancel,
             {run.summary.tasks.total ? (
               <Progress done={run.summary.tasks.done} total={run.summary.tasks.total} lower={run.summary.tasks.lower_bound} unit={units} />
             ) : (
-              `No ${units} yet`
+              ended ? `Stopped before the first ${words(run.workflow.engine).unit}` : `No ${units} yet`
             )}
             {failed > 0 && ` · ${failed} failed`}
           </span>

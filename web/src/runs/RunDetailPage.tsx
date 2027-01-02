@@ -57,6 +57,7 @@ import { ResultsSection } from "./ResultsSection";
 import { ResumeAction } from "./ResumeDialog";
 import { DataTrail } from "./DataTrail";
 import { RunHeader, runDirectory } from "./RunHeader";
+import { StepSpec } from "./StepSpec";
 import { CheckpointMark, NameTip, ProcessName, Progress, TaskName, Word, runName, taskLabel } from "./RunState";
 import {
   engineName,
@@ -68,6 +69,7 @@ import {
   refresh,
   type Shown,
   stageWord,
+  stageName,
   sum,
   taskWord,
   tone,
@@ -324,12 +326,6 @@ function StagesOrProcesses({
           {run.stages_note}
         </p>
       )}
-      {run.not_recorded && run.not_recorded.length > 0 && (
-        <p role="note" className="sp-muted">
-          Not recorded:{" "}
-          {run.not_recorded.map((g) => `${NOT_RECORDED[g.item] ?? g.item} (${g.reason})`).join("; ")}
-        </p>
-      )}
       {processes.length > 0 && processes.every((p) => p.status === "up_to_date") && (
         <p role="note" className="sp-note">
           Nothing to run: all outputs are up to date
@@ -363,7 +359,29 @@ function StagesOrProcesses({
     </p>
   );
   // the long legend waits behind its button (inbox #161)
-  const legendBox = <Disclosure label="What the states mean">{legend}</Disclosure>;
+  const legendBox = (
+    <>
+    {run.not_recorded && run.not_recorded.length > 0 && (
+      <Disclosure label="What this run did not record">
+        <ul className="sp-legend">
+          {run.not_recorded.map((g) => (
+            <li key={g.item}>{`${NOT_RECORDED[g.item] ?? g.item}: ${g.reason}`}</li>
+          ))}
+        </ul>
+      </Disclosure>
+    )}
+    <Disclosure label="What the states mean">
+      {stages.length > 0 && (
+        <p className="sp-legend">
+          Stages are in order, each with its {w.groups} in the order {engine} first reported them. A stage declared in{" "}
+          <span className="sp-mono">spectio.yml</span> shows Declared; a detected one shows Detected and is for display only.{" "}
+          {stagesBasis(run.stages_basis, w.groups)}
+        </p>
+      )}
+      {legend}
+    </Disclosure>
+    </>
+  );
   // Run C: the list at the left, the chosen process at the right (a desktop; the phone keeps its cards)
   const focus = selectedProcess(processes, selected);
   // back from a job, the process panel takes the focus the job's panel had
@@ -461,10 +479,6 @@ function StagesOrProcesses({
       {master(
       <div className="sp-stage-list">
       <p className="sp-intro">
-        {plural(stages.length, "stage", "stages")}, in order, each with its {w.groups} in the order {engine} first reported
-        them. Open a stage to see its {w.groups}. A stage declared in <span className="sp-mono">spectio.yml</span> shows
-        Declared; a detected one shows Detected and is for display only.{" "}
-        {stagesBasis(run.stages_basis, w.groups)}
         <button type="button" className="sp-link-button" onClick={onTasks}>
           All {w.units} <Icon name="arrowRight" />
         </button>
@@ -479,7 +493,7 @@ function StagesOrProcesses({
             <summary>
               <span className="sp-stage-n">{stage.position}</span>
               <span className="sp-stage-name">
-                <strong>{stage.name ?? stage.id}</strong>{" "}
+                <strong title={stageName(stage).full}>{stageName(stage).short}</strong>{" "}
                 <span className="sp-chip">{stage.source === "declared" ? "Declared" : "Detected"}</span>
                 <span className="sp-muted">{plural(mine.length, w.group, w.groups)}</span>
               </span>
@@ -634,6 +648,8 @@ const TASK_FILTERS: { label: string; states: string[] | null; icon: IconName; to
   { label: "Pending", states: ["pending"], icon: "pause", tone: "queued" },
   { label: "Succeeded", states: ["succeeded"], icon: "check", tone: "succeeded" },
   { label: "Failed", states: ["failed"], icon: "cross", tone: "failed" },
+  // stopped with the run, before they ended
+  { label: "Aborted", states: ["aborted"], icon: "slash", tone: "cancelled" },
 ];
 
 const EFF_SOURCE = "From sacct when the job has ended; before that from the engine's trace or benchmark";
@@ -1129,7 +1145,9 @@ export function RunDetailPage({ id }: { id: string }) {
   const { task: legacyTask, attempt: openAttempt } = search;
   const jobId = search.t ?? legacyTask;
   const hidden = (search.tab === "graph" && !graphOn) || (search.tab === "history" && !central) || (search.tab === "results" && !resultsTab);
-  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab && !jobId ? "results" : "summary");
+  // a module run publishes no results: what ran comes first (ui-spec §4.15)
+  const noResults = run?.target?.kind === "module" && !run.results_dir;
+  const tab: Tab = hidden ? "summary" : search.tab ?? (resultsTab && !jobId && !noResults ? "results" : "summary");
   const logSource = search.source ?? "engine";
   // the last log source shown, so Logs reopens on it after another tab (also after Back or Forward)
   const lastSource = useRef(logSource);
@@ -1228,7 +1246,7 @@ export function RunDetailPage({ id }: { id: string }) {
       .catch((e: Error) => setCancelError(e.message));
   };
   // A failed run's Tasks tab starts at Failed.
-  const filter = taskFilter ?? (run.state === "failed" ? TASK_FILTERS.findIndex((f) => f.label === "Failed") : 0);
+  const filter = taskFilter ?? (run.state === "failed" && run.summary.tasks.failed > 0 ? TASK_FILTERS.findIndex((f) => f.label === "Failed") : 0);
   // A count chip or Why it failed opens Tasks on that state, with focus on its panel.
   // Already on that view, the URL does not change and the effect does not run: focus it here.
   const focusTasks = (process?: string) => {
@@ -1295,7 +1313,7 @@ export function RunDetailPage({ id }: { id: string }) {
               value="tasks"
               icon="list"
               label={w.Units}
-              meta={`${run.summary.tasks.total} ${w.units}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
+              meta={`${plural(run.summary.tasks.total, w.unit, w.units)}${run.summary.tasks.failed > 0 ? ` · ${run.summary.tasks.failed} failed` : ""}`}
             />
             <RunTab value="performance" icon="chart" label="Performance" meta="Time and memory" />
             <RunTab value="parameters" icon="sliders" label="Parameters" meta={run.params_resolved ? paramCount(run) : `${Object.keys(run.params).length} set`} />
@@ -1324,6 +1342,7 @@ export function RunDetailPage({ id }: { id: string }) {
                   onOpen={openDetail}
                 />
               )}
+              {run.target && <StepSpec run={run} onOpenTask={(task) => openDetail({ kind: "task", task })} />}
               <StagesOrProcesses
                 run={run}
                 stages={stages}

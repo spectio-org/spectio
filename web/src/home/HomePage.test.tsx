@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { DETAIL, FakeEventSource, app, fetched, json, run, serve, stubStream } from "../testing";
+import { isoDay } from "../shell/Ago";
 
 beforeEach(() => {
   stubStream();
@@ -29,6 +31,7 @@ function home(over: { groups?: { key: string; count: number }[]; active?: unknow
   const { groups, active: a, ended: e, recent, ...more } = over;
   return serve({
     "/api/v1/runs:summary": { groups: groups ?? [{ key: "running", count: 1 }, { key: "succeeded", count: 1 }] },
+    "/api/v1/runs:activity": { days: [] },
     "/api/v1/runs?state=": { items: a ?? [active], next: null },
     "/api/v1/runs?sort=-ended_at": { items: e ?? [ended], next: null },
     "/api/v1/runs?sort=-created_at": { items: recent ?? [active, ended], next: null },
@@ -137,7 +140,8 @@ test("Needs attention: the run at a gate, then the failed run with its process, 
   });
   app("/");
   const card = await screen.findByRole("region", { name: "Needs attention" });
-  const rows = within(within(card).getByRole("list", { name: "Needs attention" })).getAllByRole("listitem");
+  // a row's own list is its tasks by state
+  const rows = [...within(card).getByRole("list", { name: "Needs attention" }).children] as HTMLElement[];
   expect(rows).toHaveLength(2);
   // the gate first, named from the run's stages
   expect(within(rows[0]).getByRole("link", { name: "Open run wgs-trio-qc" })).toBeInTheDocument();
@@ -178,17 +182,21 @@ test("a failed run older than the 14 days needs no attention", async () => {
 });
 
 test("Activity: the last 14 days by state, with the runs, the tasks done and the success rate beside them", async () => {
-  const lost = run({ ...failed, created_at: before(26), ended_at: before(25) });
-  const older = run({ ...ended, id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V0C", created_at: before(24 * 30) });
-  home({ recent: [active, ended, lost, older] });
+  const day = (hours: number, over: object) => ({ day: isoDay(new Date(before(hours))), succeeded: 0, failed: 0, cancelled: 0, active: 0, tasks_done: 0, ...over });
+  home({ "/api/v1/runs:activity": { days: [day(24 * 30, { succeeded: 7, tasks_done: 7 }), day(26, { failed: 1, tasks_done: 87 }), day(0, { succeeded: 1, active: 1, tasks_done: 36 })] } });
   app("/");
   const card = await screen.findByRole("region", { name: "Activity" });
   const figs = within(card).getAllByRole("definition").map((d) => d.textContent);
   // three runs in the window (the 30-day-old one is out); 24 + 12 + 87 tasks done; 1 of 2 ended succeeded
   expect(figs).toEqual(["3", "123", "50 %"]);
   expect(within(card).getByRole("list", { name: "Runs by state, last 14 days" })).toHaveTextContent("1 succeeded1 failed1 active");
-  const days = within(within(card).getByRole("table", { name: "Runs per day, last 14 days" })).getAllByRole("row");
-  expect(days).toHaveLength(15); // the header, then 14 days
+  const days = within(card).getByRole("list", { name: "Runs per day, last 14 days" });
+  expect(within(days).getAllByRole("listitem")).toHaveLength(14);
+  // a day with runs opens the Runs list on that day, and says its counts on hover
+  const bar = within(days).getAllByRole("link", { name: /Show these runs$/ })[0];
+  expect(bar.getAttribute("href")).toMatch(/^\/runs\?started=\d{4}-\d\d-\d\d$/);
+  await userEvent.hover(bar);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(/1 failed 100 %/);
 });
 
 test("Quick launch: a run's pipeline that is in the Launchpad launches the entry; the Launchpad makes up the rest", async () => {

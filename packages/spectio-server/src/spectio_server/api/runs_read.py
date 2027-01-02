@@ -16,12 +16,25 @@ import os
 import pwd
 import re
 import socket
-from datetime import datetime
+from datetime import UTC, datetime, timedelta, timezone
 from importlib.metadata import version
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import Connection, Float, Row, Select, and_, case, func, literal, or_, select
+from pydantic import AwareDatetime
+from sqlalchemy import (
+    ColumnElement,
+    Connection,
+    Float,
+    Row,
+    Select,
+    and_,
+    case,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.sql.functions import FunctionElement
 
@@ -637,34 +650,109 @@ def _states(value: str | None, allowed: tuple[str, ...]) -> list[str] | None:
 # --- Routes ----------------------------------------------------------------------------------
 
 
+# Where a run's pipeline comes from, as the Runs list filters it (`?source=`): the two community
+# collections by their GitHub organisation, then the other kinds of `workflows.source`.
+RunSource = Literal["nf-core", "snakemake-workflows", "module-registry", "git", "local"]
+_COLLECTIONS = ("nf-core", "snakemake-workflows")
+_location = func.lower(workflows.c.location)
+_run_source = case(
+    (workflows.c.source == "module-registry", "module-registry"),
+    (workflows.c.source.in_(("local", "module-local")), "local"),
+    *(
+        (
+            or_(
+                _location.startswith(f"{name}/", autoescape=True),
+                _location.contains(f"github.com/{name}/", autoescape=True),
+            ),
+            name,
+        )
+        for name in _COLLECTIONS
+    ),
+    else_="git",
+)
+_run_workflow = func.coalesce(workflows.c.name, workflows.c.location)
+_failure_class = runs.c.failure["class"].as_string()
+
+
+class RunFilters:
+    """The filters `GET /runs` and `GET /runs:summary` share, but for `state` (api §5)."""
+
+    def __init__(
+        self,
+        q: Annotated[str | None, Query(max_length=200)] = None,
+        target: Literal["any", "none", "module", "rule"] | None = None,
+        engine: Literal["nextflow", "snakemake"] | None = None,
+        source: RunSource | None = None,
+        workflow: Annotated[str | None, Query(max_length=500)] = None,
+        failure: Annotated[str | None, Query(max_length=64)] = None,
+        since: AwareDatetime | None = None,
+        until: AwareDatetime | None = None,
+    ) -> None:
+        self.q, self.target, self.engine, self.source = q, target, engine, source
+        self.workflow, self.failure, self.since, self.until = workflow, failure, since, until
+
+    def where(self) -> list[ColumnElement[bool]]:
+        found: list[ColumnElement[bool]] = []
+        if self.q:  # anywhere in the run's or the pipeline's name, its `%` and `_` as text
+            found.append(
+                or_(
+                    runs.c.name.icontains(self.q, autoescape=True),
+                    _run_workflow.icontains(self.q, autoescape=True),
+                )
+            )
+        if self.target == "none":  # SQL NULL; a JSON null is never stored (`insert_run`)
+            found.append(runs.c.target.is_(None))
+        elif self.target is not None:
+            found.append(runs.c.target.is_not(None))
+            if self.target != "any":
+                found.append(runs.c.target["kind"].as_string() == self.target)
+        if self.engine is not None:
+            found.append(workflows.c.engine == self.engine)
+        if self.source is not None:
+            found.append(_run_source == self.source)
+        if self.workflow is not None:
+            found.append(_run_workflow == self.workflow)
+        if self.failure is not None:
+            found.append(and_(runs.c.state == "failed", _failure_class == self.failure))
+        if self.since is not None:
+            found.append(runs.c.created_at >= self.since)
+        if self.until is not None:
+            found.append(runs.c.created_at < self.until)
+        return found
+
+
+Filters = Annotated[RunFilters, Depends()]
+
+
 @router.get("/runs", response_model=models.RunList)
 def list_runs(
     request: Request,
+    filters: Filters,
     state: Annotated[str | None, Query(max_length=200)] = None,
-    q: Annotated[str | None, Query(max_length=200)] = None,
     sort: RunSort = "-created_at",
-    target: Literal["any", "none"] | None = None,
     external_ref: Annotated[str | None, Query(pattern=FILTER)] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
+    offset: Annotated[int | None, Query(ge=0, le=1_000_000)] = None,
 ) -> dict[str, Any]:
     """Newest first by `created_at`, or by the sort of `_run_keys`, pinned runs first;
     `sort=-ended_at`: ended runs only, by end time (FU-P3-115a). `target=any` lists runs of
     one module or one rule only, `none` whole-pipeline runs (§5.10); `external_ref=` the runs
-    linked to that record (§7), or to any of that type (`labid:dataset`) or source (`labid`)."""
+    linked to that record (§7), or to any of that type (`labid:dataset`) or source (`labid`).
+    `offset=` opens a page by its number, `cursor=` follows the last one; `total` counts every
+    run the filters keep."""
+    if cursor is not None and offset is not None:
+        raise Invalid("offset", "give a cursor or an offset, not both")
     states = _states(state, RUN_STATES)
     keys = _run_keys(sort)
     query = _runs_query(*(key.label(f"_key{i}") for i, (key, _, _) in enumerate(keys)))
+    query = query.where(*filters.where())
     if (visible := authz.visible_runs(request.state.principal)) is not None:
         query = query.where(visible)  # P4 §4: the caller's own and shared runs only
     if sort == "-ended_at":
         query = query.where(runs.c.ended_at.is_not(None))
     if states is not None:
         query = query.where(runs.c.state.in_(states))
-    if target is not None:  # SQL NULL; a JSON null is never stored (`insert_run`)
-        query = query.where(
-            runs.c.target.is_not(None) if target == "any" else runs.c.target.is_(None)
-        )
     if external_ref is not None:
         ref = external_refs.c.ref
         if "/" in external_ref:
@@ -674,11 +762,11 @@ def list_runs(
             same = func.substr(ref, 1, len(start)) == start
         linked = select(external_refs.c.object_id).where(external_refs.c.object_type == "run", same)
         query = query.where(runs.c.id.in_(linked))
-    if q:  # a prefix, compared as text: no LIKE pattern
-        query = query.where(func.substr(runs.c.name, 1, len(q)) == q)
-    query = _keyset(query, keys, cursor, limit)
+    counted = query.with_only_columns(func.count(), maintain_column_froms=True).order_by(None)
+    query = _keyset(query, keys, cursor, limit).offset(offset)
     with read(request) as conn:
         rows = conn.execute(query).all()
+        total = conn.execute(counted).scalar_one()
         page = [r.id for r in rows[:limit]]
         profiles, modes = _profiles(conn, page), _stage_modes(conn, page)
         marked = _checkpoints(conn, list(rows[:limit]))
@@ -696,18 +784,68 @@ def list_runs(
         for r in rows[:limit]
     ]
     next_ = _cursor_of(rows[limit - 1], keys) if len(rows) > limit else None
-    return {"items": items, "next": next_}
+    return {"items": items, "next": next_, "total": total}
 
 
 @router.get("/runs:summary", response_model=models.Summary)
-def runs_summary(request: Request, group_by: Literal["state"] = "state") -> dict[str, Any]:
-    """Counts by state over all the runs, with no time window (0.0.1: no `since`, `project`)."""
-    query = select(runs.c.state, func.count()).where(runs.c.deleted_at.is_(None))
+def runs_summary(
+    request: Request,
+    filters: Filters,
+    group_by: Literal["state", "engine", "source", "workflow", "target", "failure"] = "state",
+) -> dict[str, Any]:
+    """Counts over the runs the filters keep, by state or by one of the filters' own values
+    (the choices of the Runs list). No filter: every run."""
+    key = {
+        "state": runs.c.state,
+        "engine": workflows.c.engine,
+        "source": _run_source,
+        "workflow": _run_workflow,
+        "target": func.coalesce(runs.c.target["kind"].as_string(), "none"),
+        "failure": _failure_class,
+    }[group_by]
+    query = (
+        select(key.label("key"), func.count().label("n"))
+        .select_from(runs)
+        .join(workflow_versions, workflow_versions.c.id == runs.c.workflow_version_id)
+        .join(workflows, workflows.c.id == workflow_versions.c.workflow_id)
+        .where(runs.c.deleted_at.is_(None), key.is_not(None), *filters.where())
+        .group_by(key)
+        .order_by(key)
+    )
+    if group_by == "failure":
+        query = query.where(runs.c.state == "failed")
     if (visible := authz.visible_runs(request.state.principal)) is not None:
         query = query.where(visible)  # P4 §4: the caller's own and shared runs only
     with read(request) as conn:
-        rows = conn.execute(query.group_by(runs.c.state)).all()
-    return {"groups": [{"key": key, "count": n} for key, n in rows]}
+        return {"groups": [{"key": r.key, "count": r.n} for r in conn.execute(query)]}
+
+
+@router.get("/runs:activity", response_model=models.RunsActivity)
+def runs_activity(
+    request: Request,
+    since: AwareDatetime,
+    utc_offset: Annotated[int, Query(ge=-14 * 60, le=14 * 60)] = 0,
+) -> dict[str, Any]:
+    """Home's Activity: every run created since `since`, by the day of its creation at
+    `utc_offset` minutes from UTC, with the tasks done. At most 92 days back."""
+    if since < datetime.now(UTC) - timedelta(days=92):
+        raise Invalid("since", "at most 92 days ago")
+    query = select(runs.c.created_at, runs.c.state, runs.c.task_counts).where(
+        runs.c.deleted_at.is_(None), runs.c.created_at >= since
+    )
+    if (visible := authz.visible_runs(request.state.principal)) is not None:
+        query = query.where(visible)  # P4 §4: the caller's own and shared runs only
+    zone = timezone(timedelta(minutes=utc_offset))
+    days: dict[str, dict[str, Any]] = {}
+    with read(request) as conn:
+        for created_at, state, counts in conn.execute(query):
+            key = created_at.astimezone(zone).date().isoformat()
+            day = days.setdefault(key, {"day": key})
+            kind = state if state in ("succeeded", "failed", "cancelled") else "active"
+            day[kind] = day.get(kind, 0) + 1
+            done = sum((counts or {}).get(s, 0) for s in ("succeeded", "cached", "stored"))
+            day["tasks_done"] = day.get("tasks_done", 0) + done
+    return {"days": [days[key] for key in sorted(days)]}
 
 
 @router.get("/version", response_model=models.ServerVersion)

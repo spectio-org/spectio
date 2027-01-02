@@ -1296,3 +1296,119 @@
   color: var(--sp-state-failed-fg);
   background: var(--sp-state-failed-bg);
 }
+
+/* ---- a bar with its detail: the whole strip opens it, not its few pixels --------------------- */
+.sp-prog-bar {
+  display: block;
+  padding-block: var(--mantine-spacing-xs);
+  margin-block: calc(-1 * var(--mantine-spacing-xs));
+}
+.sp-bartip,
+.sp-bartip-line {
+  display: grid;
+  gap: calc(var(--mantine-spacing-xs) / 2) var(--mantine-spacing-xs);
+}
+.sp-bartip-line {
+  grid-template-columns: 0.625rem max-content 1fr max-content;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.sp-bartip-line > i {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--mantine-radius-xs);
+  background: var(--sp-state-queued);
+}
+.sp-bartip-line > :is([data-seg="succeeded"]) {
+  background: var(--sp-state-succeeded);
+}
+.sp-bartip-line > [data-seg="cached"] {
+  background: var(--sp-state-cached);
+}
+.sp-bartip-line > :is([data-seg="running"], [data-seg="active"]) {
+  background: var(--sp-state-running);
+}
+.sp-bartip-line > [data-seg="failed"] {
+  background: var(--sp-state-failed);
+}
+.sp-bartip-share,
+.sp-bartip-note {
+  opacity: 0.75;
+}
+
+/* ---- a long name cut in its middle: the start gives way, the end stays ------------------------ */
+.sp-mid-box {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.sp-mid {
+  display: inline-flex;
+  min-width: 0;
+}
+.sp-mid > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.sp-mid > :last-child {
+  flex: none;
+  white-space: pre;
+}
+.sp-focus-path {
+  display: block;
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 400;
+}
+
+/* ---- what a module or rule run executed (ui-spec 4.15) ---------------------------------------- */
+.sp-spec {
+  display: grid;
+  gap: var(--mantine-spacing-sm);
+  margin: 0;
+}
+.sp-spec > div {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--mantine-spacing-sm);
+}
+.sp-spec dt {
+  color: var(--sp-text-muted);
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-spec dd {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mantine-font-size-sm);
+}
+.sp-spec ul {
+  display: grid;
+  gap: calc(var(--mantine-spacing-xs) / 2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-spec li {
+  display: grid;
+  grid-template-columns: minmax(4rem, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+}
+.sp-spec-copied {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+.sp-spec-copied > code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+  .sp-spec > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--mantine-spacing-xs) / 2);
+  }
+}

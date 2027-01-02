@@ -5,7 +5,7 @@ import "./home.css";
 import { Button } from "@mantine/core";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type CatalogItem, type Page, type Run, type RunState, type ServerVersion, type Summary, listCatalog, listRuns } from "../api";
+import { type CatalogItem, type Run, type RunState, type RunsDay, type ServerVersion, type Summary, listCatalog, listRuns, runsActivity } from "../api";
 import { Icon, type IconName } from "../icons";
 import { LiveStatus, nextSeq, useFrames } from "../live";
 import { sharedSummary } from "../shared";
@@ -19,7 +19,7 @@ import { ActivityCard } from "./ActivityCard";
 import { FinishedTable } from "./FinishedTable";
 import { GetStarted, Welcome } from "./GetStarted";
 import { HomeCard } from "./HomeCard";
-import { activity, needsAttention, quickLaunch } from "./homeData";
+import { activity, activityStart, needsAttention, quickLaunch } from "./homeData";
 import { NeedsAttention } from "./NeedsAttention";
 import { QuickLaunch } from "./QuickLaunch";
 import { RunnerNotice } from "./RunnerNotice";
@@ -104,8 +104,9 @@ export function HomePage() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [active, setActive] = useState<Run[]>([]);
   const [ended, setEnded] = useState<Run[]>([]);
-  // the runs of the Activity window, newest first: Activity, Needs attention and Quick launch read them
-  const [recent, setRecent] = useState<Page<Run>>({ items: [], next: null });
+  // the latest runs, newest first: Needs attention and Quick launch read them
+  const [recent, setRecent] = useState<Run[]>([]);
+  const [created, setCreated] = useState<RunsDay[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<CatalogItem[]>([]);
   const loads = useRef(0); // only the latest refresh is shown: an older one can land last
@@ -120,13 +121,15 @@ export function HomePage() {
       listRuns({ state: ACTIVE.join(","), limit: 20 }),
       listRuns({ sort: "-ended_at", limit: 5 }),
       listRuns({ sort: "-created_at", limit: 200 }),
+      runsActivity({ since: activityStart().toISOString(), utc_offset: -new Date().getTimezoneOffset() }),
     ])
-      .then(([sum, a, e, r]) => {
+      .then(([sum, a, e, r, days]) => {
         if (mine !== loads.current) return;
         setSummary(sum);
         setActive(a.items ?? []);
         setEnded(e.items ?? []);
-        setRecent({ items: r.items ?? [], next: r.next ?? null });
+        setRecent(r.items ?? []);
+        setCreated(days.days ?? []);
         setError(null);
       })
       .catch((e: Error) => mine === loads.current && setError(e.message));
@@ -148,9 +151,9 @@ export function HomePage() {
   const total = groups.reduce((n, g) => n + g.count, 0);
   const empty = summary !== null && total === 0;
   const running = active.filter((r) => r.state !== "awaiting_review");
-  const attention = useMemo(() => needsAttention(active, recent.items), [active, recent]);
-  const days = useMemo(() => activity(recent.items, new Date(), !!recent.next), [recent]);
-  const quick = useMemo(() => quickLaunch(recent.items, saved), [recent, saved]);
+  const attention = useMemo(() => needsAttention(active, recent), [active, recent]);
+  const days = useMemo(() => activity(created), [created]);
+  const quick = useMemo(() => quickLaunch(recent, saved), [recent, saved]);
 
   return (
     <div className="sp-runs sp-homepage">
@@ -187,7 +190,7 @@ export function HomePage() {
         <>
           <Welcome />
           <div className="sp-home-grid">
-            <GetStarted runs={recent.items} total={total} />
+            <GetStarted runs={recent} total={total} />
             <div className="sp-runs">{server && <WhereRunsGo server={server} />}</div>
           </div>
         </>

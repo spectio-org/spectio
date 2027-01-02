@@ -887,6 +887,7 @@ class LaunchTemplate(BaseModel):
 class RunList(BaseModel):
     items: list[Run]
     next: str | None
+    total: int  # every run the filters keep, whatever the page
 
 
 class SummaryGroup(BaseModel):
@@ -896,6 +897,19 @@ class SummaryGroup(BaseModel):
 
 class Summary(BaseModel):
     groups: list[SummaryGroup]
+
+
+class RunsDay(BaseModel):
+    day: str  # YYYY-MM-DD at the caller's offset
+    succeeded: int = 0
+    failed: int = 0
+    cancelled: int = 0
+    active: int = 0
+    tasks_done: int = 0
+
+
+class RunsActivity(BaseModel):
+    days: list[RunsDay]  # the days that have runs, oldest first
 
 
 class Features(BaseModel):

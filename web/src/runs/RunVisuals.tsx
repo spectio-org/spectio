@@ -18,8 +18,8 @@ const SEGMENTS = [
 
 /** One bar of a process, stage or run: done, cached, running (striped), queued and failed side by
  * side over the total; `lower` hatches the rest, as a checkpoint may add more (ui-spec §5.2). */
-export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts; lower?: boolean; size?: "sm" | "md" | "lg" }) {
-  const all = total(counts);
+export function SegBar({ counts, lower = false, size = "md", of = 0 }: { counts: Counts; lower?: boolean; size?: "sm" | "md" | "lg"; /** The expected total, when tasks are still to be created. */ of?: number }) {
+  const all = Math.max(of, total(counts));
   return (
     <span className="sp-segbar" data-size={size} data-lower={lower || undefined} aria-hidden="true">
       {all > 0 &&
@@ -32,7 +32,7 @@ export function SegBar({ counts, lower = false, size = "md" }: { counts: Counts;
 }
 
 /** The words of the bar's segments, and of the rest (pending), in the legend. */
-const LEGEND = [...SEGMENTS.map((s) => ({ ...s, word: s.key as string })), { key: "pending", states: ["pending"], word: "pending" }];
+export const LEGEND = [...SEGMENTS.map((s) => ({ ...s, word: s.key as string })), { key: "pending", states: ["pending"], word: "pending" }];
 
 /** The bar's legend: a swatch, the count and the word of each state that has tasks, in the bar's
  * order, then the rest (pending). The list is the text; the swatches are decoration. */

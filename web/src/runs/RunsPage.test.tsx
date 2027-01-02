@@ -67,7 +67,7 @@ test("the table shows each run with its state Tag and line, a row label, and a t
   expect(state.textContent).toBe("FailedTask failed");
 });
 
-test("#161: the state filter's items are radios with their icon and their count; the name filter asks for a prefix", async () => {
+test("#161: the state filter's items are radios with their icon and their count; the search asks the server", async () => {
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const group = await screen.findByRole("radiogroup", { name: "Show runs" });
@@ -95,21 +95,42 @@ test("#161: the state filter's items are radios with their icon and their count;
   await waitFor(() =>
     expect(fetched(mock)).toContain("/api/v1/runs?state=preparing,queued,running,pausing,paused,awaiting_review,cancelling&limit=50"),
   );
-  await userEvent.type(screen.getByRole("searchbox", { name: "Filter by run name" }), "rna");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search a run or a pipeline" }), "rna");
   await waitFor(() => expect(fetched(mock).some((u) => u.includes("q=rna"))).toBe(true));
 });
 
-test("Load more asks for the next page and appends it", async () => {
+test("the pages: the numbers, Next and the runs per page ask the server, live in the URL, and replace the rows", async () => {
+  const mock = serve({
+    "/api/v1/runs:summary": SUMMARY,
+    "/api/v1/runs?limit=50&offset=50": { items: [failed], next: null, total: 51 },
+    "/api/v1/runs": { items: [run()], next: "abc", total: 51 },
+  });
+  const router = app("/runs");
+  const pager = await screen.findByRole("navigation", { name: "Pages of runs" });
+  expect(within(pager).getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
+  await userEvent.click(within(pager).getByRole("button", { name: "Next page" }));
+  expect(await screen.findByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull();
+  expect(screen.getByText("51–51 of 51 runs · newest first")).toBeInTheDocument();
+  expect(router.state.location.search).toEqual({ page: 2 });
+  // another list starts at its first page
+  await userEvent.click(screen.getByRole("radio", { name: /^Failed/ }));
+  await waitFor(() => expect(router.state.location.search).toEqual({ state: "failed" }));
+  // the size is kept in this browser
+  await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Runs per page" }), "25");
+  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?state=failed&limit=25"));
+  expect(window.localStorage.getItem("spectio.runs.pageSize.v1")).toBe("25");
+});
+
+test("a page past the end, as after a delete, leads to the last one", async () => {
   serve({
     "/api/v1/runs:summary": SUMMARY,
-    "/api/v1/runs?limit=50&cursor=abc": { items: [failed], next: null },
-    "/api/v1/runs": { items: [run()], next: "abc" },
+    "/api/v1/runs?limit=50&offset=400": { items: [], next: null, total: 60 },
+    "/api/v1/runs?limit=50&offset=50": { items: [failed], next: null, total: 60 },
   });
-  app("/runs");
-  await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
+  const router = app("/runs?page=9");
   expect(await screen.findByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Open run rnaseq-a" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(router.state.location.search).toEqual({ page: 2 });
 });
 
 test("a stream frame refetches the list; a lost stream reads Reconnecting…", async () => {
@@ -146,28 +167,20 @@ test("an older response that lands last does not overwrite the list of the press
   expect(screen.getByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
 });
 
-test("a stream frame refreshes the first page and keeps the rows Load more added, and the cursor", async () => {
-  const older = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V0A", name: "old-b", created_at: "2026-10-30T07:40:00+00:00" });
+test("a stream frame reads the page shown again, not the first one", async () => {
   const mock = serve({
     "/api/v1/runs:summary": SUMMARY,
-    "/api/v1/runs?limit=50&cursor=abc": { items: [older], next: "def" },
-    "/api/v1/runs": { items: [run()], next: "abc" },
+    "/api/v1/runs": { items: [run()], next: null, total: 51 },
   });
-  app("/runs");
-  await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
-  expect(await screen.findByRole("link", { name: "Open run old-b" })).toBeInTheDocument();
+  app("/runs?page=2");
+  await screen.findByRole("link", { name: "Open run rnaseq-a" });
+  const asked = () => fetched(mock).filter((u) => u === "/api/v1/runs?limit=50&offset=50").length;
+  const before = asked();
   const stream = FakeEventSource.last!;
   stream.open();
-  const before = fetched(mock).filter((u) => u === "/api/v1/runs?limit=50").length;
   stream.frame({ run_id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V1W" });
-  await waitFor(() => expect(fetched(mock).filter((u) => u === "/api/v1/runs?limit=50").length).toBeGreaterThan(before), {
-    timeout: 3000,
-  });
-  await new Promise((r) => setTimeout(r, 50));
-  expect(screen.getByRole("link", { name: "Open run old-b" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Open run rnaseq-a" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Load more" }));
-  await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?limit=50&cursor=def"));
+  await waitFor(() => expect(asked()).toBeGreaterThan(before), { timeout: 3000 });
+  expect(fetched(mock)).not.toContain("/api/v1/runs?limit=50");
 });
 
 test("UX-PAR-01, inbox #91 (b): each row shows its pipeline's mark: nf-core for an nf-core/ name, else the engine's", async () => {
@@ -210,20 +223,20 @@ test("UX-PAR-12: the state filter lives in the URL, so Home's cards can link to 
 test("UX-PAR-12: the name filter lives in the URL too, next to the state filter", async () => {
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [failed], next: null } });
   const router = app("/runs?state=failed&q=sar");
-  expect(await screen.findByRole("searchbox", { name: "Filter by run name" })).toHaveValue("sar");
+  expect(await screen.findByRole("searchbox", { name: "Search a run or a pipeline" })).toHaveValue("sar");
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?state=failed&q=sar&limit=50"));
-  await userEvent.type(screen.getByRole("searchbox", { name: "Filter by run name" }), "ek");
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search a run or a pipeline" }), "ek");
   await waitFor(() => expect(router.state.location.search).toEqual({ state: "failed", q: "sarek" }));
   await userEvent.click(screen.getByRole("radio", { name: /^All/ }));
   await waitFor(() => expect(router.state.location.search).toEqual({ q: "sarek" }));
-  await userEvent.clear(screen.getByRole("searchbox", { name: "Filter by run name" }));
+  await userEvent.clear(screen.getByRole("searchbox", { name: "Search a run or a pipeline" }));
   await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
 
 test("CR-P3PARA-09: the name box follows the URL when a link drops or changes q", async () => {
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [failed], next: null } });
   const router = app("/runs?q=sar");
-  const box = await screen.findByRole("searchbox", { name: "Filter by run name" });
+  const box = await screen.findByRole("searchbox", { name: "Search a run or a pipeline" });
   expect(box).toHaveValue("sar");
   // The sidebar's Runs link goes to /runs, with no q: the box empties with the list.
   await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: /^Runs/ }));
@@ -237,48 +250,61 @@ test("CR-P3PARA-09: the name box follows the URL when a link drops or changes q"
   expect(box).toHaveValue("rnaseq ");
 });
 
-test("UX-PAR-18: the footer counts the rows shown against the filter's total", async () => {
-  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: "abc" } });
+test("UX-PAR-18: the footer says which runs are shown, of how many", async () => {
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: "abc", total: 2 } });
   app("/runs");
-  expect(await screen.findByText("1 of 2 runs · newest first")).toBeInTheDocument();
-  expect(screen.getByRole("searchbox", { name: "Filter by run name" })).toBeInTheDocument();
+  expect(await screen.findByText("1–1 of 2 runs · newest first")).toBeInTheDocument();
+  expect(screen.getByRole("searchbox", { name: "Search a run or a pipeline" })).toBeInTheDocument();
 });
 
-test("every Progress cell is the same count then its bar, with an empty bar and a dash when no task is known", async () => {
-  const empty = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6A", name: "just-queued", state: "queued", summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } });
-  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), failed, empty], next: null } });
+test("every Progress cell is the same count, its bar, then the succeeded and failed tasks; a dash when no task is known", async () => {
+  const empty = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V6A", name: "just-queued", state: "queued", task_counts: {}, summary: { tasks: { done: 0, total: 0, failed: 0, cached: 0 }, last_failure: null, stage_mode: "quarters" } });
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), { ...failed, task_counts: { succeeded: 76, failed: 4 } }, empty], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   const cells = [...table.querySelectorAll(".sp-prog-cell")];
   expect(cells).toHaveLength(3);
-  // the bar is the last thing in each cell, whatever the cell says before it
-  for (const cell of cells) expect(cell.lastElementChild).toHaveClass("sp-bar");
+  for (const cell of cells) expect(cell.children[1]).toHaveClass("sp-prog-bar");
+  expect(cells[1].querySelector(".sp-tallies")).toHaveTextContent("76 succeeded 4 failed");
+  // the bar says each state's count and share
+  await userEvent.hover(cells[1].querySelector(".sp-prog-bar")!);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(/Tasks of sarek-c.*76 succeeded 95 %.*4 failed 5 %/);
   expect(cells[2]).toHaveTextContent("—");
   expect(cells[2]).toHaveAttribute("data-empty");
   // the column head follows the cell: left, not right-aligned
   expect(within(table).getByRole("columnheader", { name: "Progress" })).not.toHaveClass("ag-right-aligned-header");
 });
 
-test("column filters: Filters shows a field per filterable column; State and Started choose, Pipeline searches the rows held", async () => {
-  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run(), observed, failed], next: null } });
-  app("/runs");
-  const table = await screen.findByRole("grid", { name: "Runs" });
-  const funnel = screen.getByRole("button", { name: "Filters" });
-  expect(funnel).toHaveAttribute("aria-pressed", "false");
-  expect(screen.queryByRole("combobox", { name: "Filter State" })).toBeNull();
-  await userEvent.click(funnel);
-  expect(funnel).toHaveAttribute("aria-pressed", "true");
-  for (const column of ["State", "Started"]) expect(await screen.findByRole("combobox", { name: `Filter ${column}` })).toBeInTheDocument();
-  // a choice among the states the rows have
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Filter State" }), "Failed");
-  await waitFor(() => expect(within(table).queryByRole("link", { name: "Open run rnaseq-a" })).toBeNull());
-  expect(within(table).getByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
-  expect(screen.getByText(/1 of 3 loaded runs match the column filters/)).toBeInTheDocument();
-  // nothing matches: the panel says so and clears every filter
-  await userEvent.type(screen.getByRole("textbox", { name: "Filter Pipeline" }), "nothing");
-  expect(await screen.findByText("No run matches these filters.")).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Clear the filters" }));
-  await waitFor(() => expect(within(table).getByRole("link", { name: "Open run rnaseq-a" })).toBeInTheDocument());
+test("the filters are on the page at once, ask the server, live in the URL and are cleared together", async () => {
+  const groups = (...keys: string[]) => ({ groups: keys.map((key, i) => ({ key, count: i + 1 })) });
+  const mock = serve({
+    "/api/v1/runs:summary": SUMMARY,
+    "/api/v1/runs:summary?group_by=engine": groups("nextflow", "snakemake"),
+    "/api/v1/runs:summary?group_by=source": groups("git", "nf-core"),
+    "/api/v1/runs:summary?group_by=workflow": groups("nf-core/rnaseq", "nf-core/sarek"),
+    "/api/v1/runs:summary?group_by=failure": groups("tool_error"),
+    "/api/v1/runs": { items: [run(), failed], next: null },
+  });
+  const router = app("/runs?page=3");
+  const filters = await screen.findByRole("group", { name: "Run filters" });
+  await userEvent.selectOptions(await within(filters).findByRole("combobox", { name: "Engine" }), "Snakemake (2)");
+  await waitFor(() => expect(router.state.location.search).toEqual({ engine: "snakemake" }));
+  await userEvent.selectOptions(within(filters).getByRole("combobox", { name: "Catalog" }), "nf-core (2)");
+  await userEvent.selectOptions(within(filters).getByRole("combobox", { name: "Failure" }), "tool_error");
+  await userEvent.click(within(filters).getByLabelText("Pipeline", { selector: "input" }));
+  await userEvent.click(await screen.findByRole("option", { name: "nf-core/sarek (2)" }));
+  const asked = "engine=snakemake&source=nf-core&workflow=nf-core/sarek&failure=tool_error";
+  await waitFor(() => expect(fetched(mock)).toContain(`/api/v1/runs?${asked}&limit=50`));
+  // the state buttons count under the same filters
+  expect(fetched(mock)).toContain(`/api/v1/runs:summary?group_by=state&${asked}`);
+  await userEvent.click(within(filters).getByRole("button", { name: "Clear filters" }));
+  await waitFor(() => expect(router.state.location.search).toEqual({}));
+  // a day, as Home's Activity links to it
+  act(() => void router.navigate({ to: "/runs", search: { started: "2026-10-31" } }));
+  await waitFor(() => expect(fetched(mock).some((u) => /runs\?since=2026-10-3[01]T.*&until=2026-1[01]-\d\dT.*&limit=50/.test(u))).toBe(true));
+  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+  await userEvent.selectOptions(within(filters).getByRole("combobox", { name: "Created" }), "Any time");
+  await waitFor(() => expect(screen.queryByRole("group", { name: "Run filters" })).toBeNull());
 });
 
 test("UX-G3a-05: below 1100 px the grid drops Started", async () => {
@@ -340,7 +366,7 @@ const moduleRun = run({
   },
 });
 
-test("#161: a module or rule run carries its Tag, and the Scope radios under Filters filter, kept in the URL", async () => {
+test("#161: a module or rule run carries its Tag, and the Scope filter is kept in the URL", async () => {
   const ruleRun = run({
     id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V5Z",
     name: "qc-one",
@@ -359,37 +385,30 @@ test("#161: a module or rule run carries its Tag, and the Scope radios under Fil
   expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveTextContent("Rule · qc_report");
   expect(within(rowOf("qc-one")).getByText("qc_report", { exact: false, selector: ".sp-tag" })).toHaveAttribute("data-tone", "sky");
   expect(within(rowOf("fastqc-two")).getByText("checksum changed")).toBeInTheDocument();
-  expect(screen.queryByRole("radiogroup", { name: "Scope" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-  const scope = screen.getByRole("radiogroup", { name: "Scope" });
-  expect(within(scope).getAllByRole("radio").map((r) => r.getAttribute("value"))).toEqual(["all", "none", "any"]);
-  expect(within(scope).getByRole("radio", { name: "Any scope" })).toBeChecked();
-  await userEvent.click(within(scope).getByRole("radio", { name: "Single steps" }));
+  const scope = screen.getByRole("combobox", { name: "Scope" });
+  expect(within(scope).getAllByRole("option").map((o) => o.textContent)).toEqual(["Any scope", "Whole pipelines", "Single steps", "Modules", "Rules"]);
+  await userEvent.selectOptions(scope, "Single steps");
   await waitFor(() => expect(router.state.location.search).toEqual({ target: "any" }));
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?target=any&limit=50"));
-  expect(within(scope).getByRole("radio", { name: "Single steps" })).toBeChecked();
-  // the summary counts by state, not by target: no "of N" while a target filter is set
-  expect(screen.queryByText(/ of \d+ runs/)).not.toBeInTheDocument();
-  await userEvent.click(within(scope).getByRole("radio", { name: "Any scope" }));
+  await userEvent.selectOptions(scope, "Any scope");
   await waitFor(() => expect(router.state.location.search).toEqual({}));
 });
 
 test("#161: with the flag off and no target run, there is no Scope filter", async () => {
-  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
+  serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs:summary?group_by=target": { groups: [{ key: "none", count: 2 }] }, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const table = await screen.findByRole("grid", { name: "Runs" });
   expect(table).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Filters" }));
-  expect(screen.queryByRole("radiogroup", { name: "Scope" })).toBeNull();
+  expect(screen.getByRole("combobox", { name: "Created" })).toBeInTheDocument();
+  expect(screen.queryByRole("combobox", { name: "Scope" })).toBeNull();
 });
 
 test("#161: an unknown ?target= is dropped", async () => {
   const mock = serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [moduleRun], next: null } });
   app("/runs?target=bogus&state=failed");
-  await userEvent.click(await screen.findByRole("button", { name: "Filters" }));
-  const scope = await screen.findByRole("radiogroup", { name: "Scope" });
+  const scope = await screen.findByRole("combobox", { name: "Scope" });
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?state=failed&limit=50"));
-  expect(within(scope).getByRole("radio", { name: "Any scope" })).toBeChecked();
+  expect(scope).toHaveDisplayValue("Any scope");
 });
 
 // FU-P3-115b: selection, the bulk bar and its Delete sheet, the pin button, sortable headers.
@@ -514,14 +533,14 @@ test("FU-P3-115b: a header sorts on the server, lives in the URL, and the footer
   await waitFor(() => expect(router.state.location.search).toEqual({ sort: "name" }));
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?sort=name&limit=50"));
   expect(name).toHaveAttribute("aria-sort", "ascending");
-  expect(await screen.findByText("2 of 2 runs · by name")).toBeInTheDocument();
+  expect(await screen.findByText("2 runs · by name")).toBeInTheDocument();
   // the server's order stays: the grid does not sort the rows itself
   const links = within(table).getAllByRole("link", { name: /^Open run / }).map((a) => a.textContent);
   expect(links).toEqual(["rnaseq-a", "sarek-c"]);
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?sort=-name&limit=50"));
-  // a sort change asks for a first page: no cursor of the old order
-  expect(fetched(mock).filter((u) => u.includes("cursor"))).toEqual([]);
+  // a sort change asks for a first page
+  expect(fetched(mock).filter((u) => u.includes("offset"))).toEqual([]);
 });
 
 test("FU-P3-115b: a sort from the URL is asked for and shown on its header", async () => {
@@ -564,49 +583,22 @@ test("FU-P3-115b: from the keyboard, Space on a Select cell ticks its box and on
   expect(screen.getByText("3 selected")).toBeInTheDocument();
 });
 
-test("CR-P3FU115B-01: a run deleted from the rows Load more added leaves the list", async () => {
-  const old = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V0A", name: "old-b", state: "succeeded", created_at: "2026-10-30T07:40:00+00:00", ended_at: "2026-10-30T08:00:00+00:00" });
-  const oldest = run({ id: "run_01JBC6Q4ZK7M8N2P3R5S7T9V0B", name: "old-c", state: "failed", created_at: "2026-10-30T07:30:00+00:00", ended_at: "2026-10-30T08:00:00+00:00" });
+test("CR-P3FU115B-01: a deleted run leaves the page at once", async () => {
+  let gone = false;
   serve({
     "/api/v1/runs:summary": SUMMARY,
-    "/api/v1/runs:delete": () => json(200, { deleted: [old.id], directories: [] }),
-    "/api/v1/runs?limit=50&cursor=abc": { items: [old, oldest], next: "def" },
-    "/api/v1/runs": { items: [run()], next: "abc" },
+    "/api/v1/runs:delete": () => ((gone = true), json(200, { deleted: [done.id], directories: [] })),
+    "/api/v1/runs": () => json(200, { items: gone ? [failed] : [done, failed], next: null, total: gone ? 1 : 2 }),
   });
   app("/runs");
-  await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
-  await screen.findByRole("link", { name: "Open run old-b" });
-  await tick("old-b");
+  await screen.findByRole("link", { name: "Open run atac-d" });
+  await tick("atac-d");
   await userEvent.click(screen.getByRole("button", { name: "Delete…" }));
   const sheet = await screen.findByRole("dialog", { name: "Delete 1 run?" });
   await userEvent.click(within(sheet).getByRole("button", { name: "Delete" }));
   expect(await screen.findByText("1 run deleted")).toBeInTheDocument();
-  await new Promise((r) => setTimeout(r, 50));
-  expect(screen.queryByRole("link", { name: "Open run old-b" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Open run old-c" })).toBeInTheDocument();
-});
-
-test("CR-P3FU115B-02: under another sort, a row that leaves the first page stays, and Load more does not repeat it", async () => {
-  let first = { items: [run(), failed], next: "abc" };
-  serve({
-    "/api/v1/runs:summary": SUMMARY,
-    "/api/v1/runs?sort=-duration&limit=50&cursor=abc": { items: [done], next: "def" },
-    "/api/v1/runs?sort=-duration&limit=50&cursor=def": { items: [failed], next: null },
-    "/api/v1/runs": () => json(200, first),
-  });
-  app("/runs?sort=-duration");
-  await userEvent.click(await screen.findByRole("button", { name: "Load more" }));
-  await screen.findByRole("link", { name: "Open run atac-d" });
-  first = { items: [run(), done], next: "abc" };
-  const stream = FakeEventSource.last!;
-  stream.open();
-  stream.frame({ run_id: failed.id });
-  await waitFor(() => expect(screen.getAllByRole("link", { name: "Open run atac-d" })).toHaveLength(1), { timeout: 3000 });
-  await new Promise((r) => setTimeout(r, 1200));
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Open run atac-d" })).toBeNull());
   expect(screen.getByRole("link", { name: "Open run sarek-c" })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Load more" }));
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Load more" })).toBeNull());
-  expect(screen.getAllByRole("link", { name: "Open run sarek-c" })).toHaveLength(1);
 });
 
 test("CR-P3FU115B-03: the grid sorts on one column only: Shift on a second header does not add a sort", async () => {
@@ -732,7 +724,7 @@ test("UX-P3FU115B-09: with a pinned run shown, the footer says pinned first, the
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run({ pinned: true }), failed], next: null } });
   app("/runs?sort=name");
   await screen.findByRole("grid", { name: "Runs" });
-  expect(await screen.findByText("2 of 2 runs · pinned first, then by name")).toBeInTheDocument();
+  expect(await screen.findByText("2 runs · pinned first, then by name")).toBeInTheDocument();
 });
 
 test("UX-P3FU115B-10: a third press on a sorted header restores the default order, newest first", async () => {
@@ -746,7 +738,7 @@ test("UX-P3FU115B-10: a third press on a sorted header restores the default orde
   await waitFor(() => expect(router.state.location.search).toEqual({}));
   await waitFor(() => expect(fetched(mock)).toContain("/api/v1/runs?limit=50"));
   expect(name).toHaveAttribute("aria-sort", "none");
-  expect(await screen.findByText("2 of 2 runs · newest first")).toBeInTheDocument();
+  expect(await screen.findByText("2 runs · newest first")).toBeInTheDocument();
 });
 
 test("UX-P3FU115B-11: what a delete said goes once the list is filtered or a run is ticked", async () => {
@@ -773,7 +765,7 @@ test("UI-08: the search and its tray share the toolbar row; the state filter hea
   serve({ "/api/v1/runs:summary": SUMMARY, "/api/v1/runs": { items: [run()], next: null } });
   app("/runs");
   const bar = await screen.findByRole("group", { name: "Filter runs" });
-  expect(within(bar).getByRole("searchbox", { name: "Filter by run name" })).toBeInTheDocument();
+  expect(within(bar).getByRole("searchbox", { name: "Search a run or a pipeline" })).toBeInTheDocument();
   expect(within(bar).getByRole("button", { name: "Filters" })).toBeInTheDocument();
   expect(within(bar).getByRole("button", { name: "Copy link to this list" })).toBeInTheDocument();
   const panel = (await screen.findByRole("radiogroup", { name: "Show runs" })).closest(".sp-runs-panel") as HTMLElement;
@@ -820,7 +812,7 @@ test("on a phone, Filters opens a bottom sheet with the sort, kept in the URL", 
   const sheet = await screen.findByRole("dialog", { name: "Filters" });
   await userEvent.selectOptions(within(sheet).getByRole("combobox", { name: "Sort" }), "name");
   await waitFor(() => expect(router.state.location.search).toEqual({ sort: "name" }));
-  expect(within(sheet).getByRole("button", { name: "Show 2 runs" })).toBeInTheDocument();
+  expect(within(sheet).getByRole("button", { name: "Show 1 run" })).toBeInTheDocument();
 });
 
 test("UI-08: Started is a §12.8 date in a <time>, the exact time in its name; the pin has its own column", async () => {
@@ -890,7 +882,7 @@ test("CR-01 (#385): a checkpoint run's progress reads in full in its cell, in a 
   const table = await screen.findByRole("grid", { name: "Runs" });
   const cell = within(table).getByText("242 / at least 347").closest('[role="gridcell"]') as HTMLElement;
   expect(cell.querySelector(".sp-done")).toHaveTextContent("242 / at least 347 tasks");
-  expect(cell.querySelector(".sp-bar")).not.toBeNull(); // the count, then the bar
+  expect(cell.querySelector(".sp-segbar")).not.toBeNull(); // the count, then the bar
   // the widths are written on the cells and headers: with margin for the longest text, not just the shortest
   expect(parseInt(cell.style.width, 10)).toBeGreaterThanOrEqual(110); // "242 / at least 347" on one line, the unit under it
   const started = within(table).getByRole("columnheader", { name: "Started" });
@@ -954,7 +946,7 @@ test("CR-07 (#385): a run card has no empty context line when its state has no c
   app("/runs");
   const list = await screen.findByRole("list", { name: "Runs" });
   const card = within(list).getByRole("link", { name: "Open run wgs-done" }).closest("li") as HTMLElement;
-  expect([...card.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent === "" && !s.closest(".sp-bar"))).toEqual([]);
+  expect([...card.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent === "" && !s.closest(".sp-prog-bar"))).toEqual([]);
 });
 
 const headers = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((h) => h.textContent?.trim());

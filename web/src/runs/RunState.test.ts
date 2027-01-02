@@ -59,3 +59,12 @@ test("a Snakemake KeyError whose value is on the next line keeps it", () => {
     '  File "/scratch/x/data/pipelines/github.com/org/repo/main/workflow/rules/common.smk", line 8, in <module>';
   expect(shortFailure(message)).toBe("KeyError 'sample_sheet' · workflow/rules/common.smk:8");
 });
+
+test("shortFailure gives the cause, not the sentence that says a job failed, a banner or a colour code", () => {
+  expect(shortFailure("WorkflowError:\nAt least one job did not complete successfully.")).toBe("");
+  const tail = "Nextflow exited with code 1 and sent no end event. Its last lines:\nNextflow 26.10.7 is available\nWARN: old key\nERROR ~ Unknown profile: 'tset'\n -- Check the log";
+  expect(shortFailure(tail)).toBe("ERROR ~ Unknown profile: 'tset'");
+  expect(shortFailure("Nextflow exited with code 1 and sent no end event. Its last lines:\nWARN: old key")).toBe("Nextflow exited with code 1 and sent no end event");
+  expect(shortFailure("Snakemake exited with code 1 before any job started. Its last lines:\n  print_exception(ex)\nPermissionError: [Errno 13] denied")).toBe("PermissionError: [Errno 13] denied");
+  expect(shortFailure("\x1b[0;31mThe following invalid input values have been detected:\n* --input: missing\x1b[0m")).toBe("The following invalid input values have been detected: * --input: missing");
+});
